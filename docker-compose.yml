@@ -79,7 +79,6 @@ services:
       MOCKPAY_API_KEY_FILE: /run/dv-secrets/mockpay_api_key
       COOKIE_SECRET_FILE: /run/dv-secrets/cookie_secret
       MOCKPAY_INTERNAL_URL: http://mock-pay:8081
-      MOCKPAY_PUBLIC_URL: http://localhost:8081
       EMAIL_PROVIDER: mailpit
       MAILPIT_API_URL: http://mailpit:8025
     ports:

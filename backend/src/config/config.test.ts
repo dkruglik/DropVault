@@ -174,8 +174,19 @@ describe('loadAppConfig validation', () => {
   it('production refuses the mailpit and memory email providers', () => {
     for (const provider of ['mailpit', 'memory']) {
       const env = envWith([...APP], { APP_ENV: 'production', EMAIL_PROVIDER: provider });
-      expect(() => loadAppConfig(env)).toThrow(/EMAIL_PROVIDER/);
+      expect(() => loadAppConfig(env)).toThrow(/APP_ENV=production is not supported: no production email provider exists \(plan §2\.2\)/);
+      expect(() => loadAppConfig(env)).not.toThrow(/EMAIL_PROVIDER/);
     }
+  });
+
+  it('does not expose MOCKPAY_PUBLIC_URL (only mock-pay reads it) and ignores it when set, even invalid', () => {
+    const cfg = loadAppConfig(envWith([...APP], { MOCKPAY_PUBLIC_URL: 'not a url' }));
+    expect(cfg).not.toHaveProperty('mockpayPublicUrl');
+  });
+
+  it('takes CATALOG_CACHE_TTL_MS from the environment', () => {
+    expect(loadAppConfig(envWith([...APP])).catalogCacheTtlMs).toBe(30000);
+    expect(loadAppConfig(envWith([...APP], { CATALOG_CACHE_TTL_MS: '1000' })).catalogCacheTtlMs).toBe(1000);
   });
 
   it('rejects an unknown EMAIL_PROVIDER, bad TRUST_PROXY and bad URLs', () => {

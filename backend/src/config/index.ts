@@ -102,7 +102,6 @@ export interface AppConfig extends DbConfig {
   readonly mockpayApiKey: string;
   readonly cookieSecret: string;
   readonly mockpayInternalUrl: string;
-  readonly mockpayPublicUrl: string;
   readonly emailProvider: 'mailpit' | 'memory';
   readonly mailpitApiUrl: string;
   readonly emailFrom: string;
@@ -115,7 +114,7 @@ const appSchema = z.object({
 export function loadAppConfig(env: Env = process.env): AppConfig {
   const e = parseEnv(appSchema, env);
   if (e.APP_ENV === 'production') {
-    throw new ConfigError([`EMAIL_PROVIDER: ${e.EMAIL_PROVIDER} is refused when APP_ENV=production`]);
+    throw new ConfigError(['APP_ENV=production is not supported: no production email provider exists (plan §2.2)']);
   }
   const secret = (name: string, path: string): string => readSecretFile(name, path, SECRET_MIN_BYTES);
   return {
@@ -138,7 +137,6 @@ export function loadAppConfig(env: Env = process.env): AppConfig {
     mockpayApiKey: secret('MOCKPAY_API_KEY_FILE', e.MOCKPAY_API_KEY_FILE),
     cookieSecret: secret('COOKIE_SECRET_FILE', e.COOKIE_SECRET_FILE),
     mockpayInternalUrl: e.MOCKPAY_INTERNAL_URL,
-    mockpayPublicUrl: e.MOCKPAY_PUBLIC_URL,
     emailProvider: e.EMAIL_PROVIDER,
     mailpitApiUrl: e.MAILPIT_API_URL,
     emailFrom: e.EMAIL_FROM,

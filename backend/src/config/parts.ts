@@ -52,7 +52,6 @@ export const appPart = {
   WEBHOOK_SIGNING_SECRET_FILE: z.string().min(1).default('/run/dv-secrets/webhook_secret'),
   MOCKPAY_API_KEY_FILE: z.string().min(1).default('/run/dv-secrets/mockpay_api_key'),
   COOKIE_SECRET_FILE: z.string().min(1).default('/run/dv-secrets/cookie_secret'),
-  MOCKPAY_PUBLIC_URL: url.default('http://localhost:8081'),
   EMAIL_PROVIDER: z.enum(['mailpit', 'memory']).default('mailpit'),
   MAILPIT_API_URL: url.default('http://mailpit:8025'),
   EMAIL_FROM: z.string().min(1).default('drops@dropvault.local'),
