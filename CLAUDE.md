@@ -28,6 +28,7 @@ Node.js 24 (`.nvmrc`), TypeScript 6, ESM everywhere. Backend: Fastify 5, zod 4, 
 - `npm run verify`: the full suite, adds shellcheck, Postgres, integration tests, build, gitleaks, `npm audit`. Docker must be running for `npm run verify`.
 - `npm run test:proof`: proof tests, only inside the `proof` container.
 - Host mode: `node scripts/with-host-env.mjs <command>` runs a command with `hostEnv()` (D46). If host port 5432 is taken, set `DV_PG_PORT`.
+- Integration tests use their own database `dropvault_test` (created on demand), never the live `dropvault` demo database.
 
 ### Inventory SQL rules
 
