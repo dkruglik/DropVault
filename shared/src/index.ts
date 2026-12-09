@@ -6,3 +6,4 @@ export * from './catalog.js';
 export * from './inventory.js';
 export * from './payments.js';
 export * from './purchases.js';
+export * from './backoffice.js';
