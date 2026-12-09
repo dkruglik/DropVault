@@ -1,5 +1,6 @@
 export { DsProvider } from './DsProvider';
 export { DvBadge, DvButton, DvCard } from './primitives';
+export { DvNumberInput, DvPasswordInput, DvSelect, DvTextInput } from './inputs';
 export { theme } from './theme';
 export { SerialPicker, type SerialCell, type SerialState } from './SerialPicker';
 export { DateTimeRangeFilter, type DateTimeRange } from './DateTimeRangeFilter';

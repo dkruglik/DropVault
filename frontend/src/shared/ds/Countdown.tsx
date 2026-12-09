@@ -7,6 +7,8 @@ export interface CountdownProps {
   /** Server time (ISO) when the target was issued; the device clock skew is derived from it. */
   serverNow: string;
   label: string;
+  /** Device time (ms) when `serverNow` was read; set it when the value may have been cached for a while. */
+  receivedAt?: number;
   onExpire?: () => void;
 }
 
@@ -23,14 +25,16 @@ function secondsLeft(target: string, serverTime: number): number {
   return Math.max(0, Math.ceil((Date.parse(target) - serverTime) / 1000));
 }
 
-export function Countdown({ target, serverNow, label, onExpire }: CountdownProps) {
-  const [seconds, setSeconds] = useState(() => secondsLeft(target, Date.parse(serverNow)));
+export function Countdown({ target, serverNow, label, receivedAt, onExpire }: CountdownProps) {
+  const [seconds, setSeconds] = useState(() =>
+    secondsLeft(target, Date.parse(serverNow) + (receivedAt === undefined ? 0 : Date.now() - receivedAt)),
+  );
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
 
   useEffect(() => {
-    // The offset is fixed per (target, serverNow) pair: server time minus device time at this moment.
-    const offset = Date.parse(serverNow) - Date.now();
+    // Server time minus device time at the moment the server value was read (now, unless told otherwise).
+    const offset = Date.parse(serverNow) - (receivedAt ?? Date.now());
     const left = (): number => secondsLeft(target, Date.now() + offset);
     let expired = false;
     const tick = (): void => {
@@ -45,7 +49,7 @@ export function Countdown({ target, serverNow, label, onExpire }: CountdownProps
     const id = setInterval(tick, 1000);
     setSeconds(left());
     return () => clearInterval(id);
-  }, [target, serverNow]);
+  }, [target, serverNow, receivedAt]);
 
   const minutes = Math.ceil(seconds / 60);
   return (

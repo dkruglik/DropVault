@@ -56,7 +56,6 @@ describe('Countdown', () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('countdown-time').textContent).toBe('00:00');
   });
-
 });
 
 describe('Countdown target changes', () => {
@@ -86,5 +85,19 @@ describe('Countdown target changes', () => {
       vi.advanceTimersByTime(8000);
     });
     expect(onExpire).toHaveBeenCalledTimes(2);
+  });
+
+  it('corrects for the time the response has been sitting in a cache (receivedAt)', () => {
+    // serverNow was read 2 minutes ago on the device; the server clock is therefore 2 minutes past it now.
+    const serverNow = new Date(T0 - 120_000).toISOString();
+    renderDs(
+      <Countdown
+        target={new Date(T0 - 120_000 + 300_000).toISOString()}
+        serverNow={serverNow}
+        receivedAt={T0 - 120_000}
+        label="Expires in"
+      />,
+    );
+    expect(screen.getByTestId('countdown-time').textContent).toBe('03:00');
   });
 });
