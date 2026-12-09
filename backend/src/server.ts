@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
 import { loadAppConfig } from './config/index.js';
+import { EmailProviderFactory } from './infrastructure/email/index.js';
 import { MockPayAdapter } from './modules/payments/index.js';
 import { installShutdown } from './shutdown.js';
 import { SystemClock } from './shared/clock/index.js';
@@ -18,7 +19,9 @@ async function main(): Promise<void> {
         sessionPurgeIntervalMs: config.sessionPurgeIntervalMs,
         sweeperIntervalMs: config.sweeperIntervalMs,
         refundRetryIntervalMs: config.refundRetryIntervalMs,
+        emailOutboxIntervalMs: config.emailOutboxIntervalMs,
       },
+      purchases: { email: EmailProviderFactory.create(config), giftClaimTtlHours: config.giftClaimTtlHours },
       payments: {
         provider: new MockPayAdapter({ baseUrl: config.mockpayInternalUrl, apiKey: config.mockpayApiKey }),
         webhookSigningSecret: config.webhookSigningSecret,

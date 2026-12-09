@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import type { EmailProvider } from './infrastructure/email/index.js';
 import { Scheduler } from './jobs/scheduler.js';
 import { createAuthModule, type AuthModule } from './modules/auth/index.js';
 import type { PaymentProviderPort } from './modules/payments/index.js';
@@ -25,9 +26,18 @@ export interface AppDeps {
     readonly sessionPurgeIntervalMs: number;
     readonly sweeperIntervalMs: number;
     readonly refundRetryIntervalMs: number;
+    /** The gift email outbox (F7); omitted by tests that tick nothing. */
+    readonly emailOutboxIntervalMs?: number;
   };
   /** Payments wiring (webhook secret, provider, refund lease); tests without payments omit it. */
   readonly payments?: PaymentsDeps;
+  /** Purchases wiring (email provider, gift link TTL); tests without purchases omit it. */
+  readonly purchases?: PurchasesDeps;
+}
+
+export interface PurchasesDeps {
+  readonly email: EmailProvider;
+  readonly giftClaimTtlHours: number;
 }
 
 export interface PaymentsDeps {

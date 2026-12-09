@@ -1,5 +1,5 @@
-import { randomBytes } from 'node:crypto';
 import type { OrderStatus, RefundReason } from '@dropvault/shared';
+import { issueReceiptAndGift } from '../../purchases/index.js';
 import type { RawDb } from './raw-db.js';
 import type { ConfirmedOrder, OrderRef, OrderRow } from '../application/ports.js';
 
@@ -75,7 +75,7 @@ export async function markFailed(db: RawDb, orderId: string, now: Date): Promise
   expectOneRow(changed, 'markFailed');
 }
 
-/** F5 step 4 / F6: the order, its receipt (128-bit id, D33) and, for a gift, the pending claim row. */
+/** F5 step 4 / F6: the order; the receipt and a gift's claim row are issued by the purchases module. */
 export async function markConfirmed(db: RawDb, orderId: string, c: ConfirmedOrder, now: Date): Promise<void> {
   let changed: number;
   if (c.repoint === undefined) {
@@ -94,15 +94,7 @@ export async function markConfirmed(db: RawDb, orderId: string, c: ConfirmedOrde
       WHERE id = ${orderId}::uuid AND status IN ('pending_payment', 'failed')`;
   }
   expectOneRow(changed, 'markConfirmed');
-  const receiptId = randomBytes(16).toString('base64url');
-  await db.$executeRaw`
-    INSERT INTO receipts (id, order_id, issued_at) VALUES (${receiptId}, ${orderId}::uuid, ${now}::timestamptz)
-    ON CONFLICT (order_id) DO NOTHING`;
-  await db.$executeRaw`
-    INSERT INTO gift_claims (order_id, recipient_id, email_status, next_attempt_at)
-    SELECT id, beneficiary_id, 'pending', ${now}::timestamptz FROM orders
-    WHERE id = ${orderId}::uuid AND beneficiary_id <> buyer_id
-    ON CONFLICT (order_id) DO NOTHING`;
+  await issueReceiptAndGift(db, orderId, now);
 }
 
 export async function markRefundPending(

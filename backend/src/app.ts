@@ -7,8 +7,9 @@ import { registerAuthModule, type AppDeps } from './register-auth-module.js';
 import { registerCatalogModule } from './register-catalog-module.js';
 import { registerInventoryModule } from './register-inventory-module.js';
 import { registerPaymentsModule } from './register-payments-module.js';
+import { registerPurchasesModule } from './register-purchases-module.js';
 
-export type { AppDeps, PaymentsDeps, SecurityConfig } from './register-auth-module.js';
+export type { AppDeps, PaymentsDeps, PurchasesDeps, SecurityConfig } from './register-auth-module.js';
 
 export interface BuildAppOptions {
   readonly logLevel?: string;
@@ -34,6 +35,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     registerCatalogModule(app, options.deps);
     const inventory = registerInventoryModule(app, options.deps);
     registerPaymentsModule(app, options.deps, inventory);
+    registerPurchasesModule(app, options.deps);
   }
   return app;
 }
