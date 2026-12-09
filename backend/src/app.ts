@@ -6,8 +6,9 @@ import { healthzRoute } from './presentation/http/routes/healthz.route.js';
 import { registerAuthModule, type AppDeps } from './register-auth-module.js';
 import { registerCatalogModule } from './register-catalog-module.js';
 import { registerInventoryModule } from './register-inventory-module.js';
+import { registerPaymentsModule } from './register-payments-module.js';
 
-export type { AppDeps, SecurityConfig } from './register-auth-module.js';
+export type { AppDeps, PaymentsDeps, SecurityConfig } from './register-auth-module.js';
 
 export interface BuildAppOptions {
   readonly logLevel?: string;
@@ -31,7 +32,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   if (options.deps !== undefined) {
     registerAuthModule(app, options.deps);
     registerCatalogModule(app, options.deps);
-    registerInventoryModule(app, options.deps);
+    const inventory = registerInventoryModule(app, options.deps);
+    registerPaymentsModule(app, options.deps, inventory);
   }
   return app;
 }

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Scheduler } from './jobs/scheduler.js';
 import { createAuthModule, type AuthModule } from './modules/auth/index.js';
+import type { PaymentProviderPort } from './modules/payments/index.js';
 import { registerAppHooks } from './presentation/http/hooks/register-app-hooks.js';
 import type { Clock } from './shared/clock/index.js';
 import type { PrismaClient } from './shared/db/prisma-client.js';
@@ -20,7 +21,20 @@ export interface AppDeps {
   /** HOLD_MINUTES: how long a reservation holds its units (D4). */
   readonly holdMinutes: number;
   /** Present in the server process only; tests tick jobs themselves. */
-  readonly jobs?: { readonly sessionPurgeIntervalMs: number; readonly sweeperIntervalMs: number };
+  readonly jobs?: {
+    readonly sessionPurgeIntervalMs: number;
+    readonly sweeperIntervalMs: number;
+    readonly refundRetryIntervalMs: number;
+  };
+  /** Payments wiring (webhook secret, provider, refund lease); tests without payments omit it. */
+  readonly payments?: PaymentsDeps;
+}
+
+export interface PaymentsDeps {
+  readonly provider: PaymentProviderPort;
+  readonly webhookSigningSecret: string;
+  readonly webhookToleranceSeconds: number;
+  readonly refundLeaseMs: number;
 }
 
 declare module 'fastify' {

@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
 import { loadAppConfig } from './config/index.js';
+import { MockPayAdapter } from './modules/payments/index.js';
 import { installShutdown } from './shutdown.js';
 import { SystemClock } from './shared/clock/index.js';
 import { createPrismaClient } from './shared/db/prisma-client.js';
@@ -13,7 +14,17 @@ async function main(): Promise<void> {
       prisma,
       clock: new SystemClock(),
       holdMinutes: config.holdMinutes,
-      jobs: { sessionPurgeIntervalMs: config.sessionPurgeIntervalMs, sweeperIntervalMs: config.sweeperIntervalMs },
+      jobs: {
+        sessionPurgeIntervalMs: config.sessionPurgeIntervalMs,
+        sweeperIntervalMs: config.sweeperIntervalMs,
+        refundRetryIntervalMs: config.refundRetryIntervalMs,
+      },
+      payments: {
+        provider: new MockPayAdapter({ baseUrl: config.mockpayInternalUrl, apiKey: config.mockpayApiKey }),
+        webhookSigningSecret: config.webhookSigningSecret,
+        webhookToleranceSeconds: config.webhookToleranceSeconds,
+        refundLeaseMs: config.refundLeaseMs,
+      },
       security: {
         webOrigin: config.webOrigin,
         cookieSecret: config.cookieSecret,

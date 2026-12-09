@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ConfigError, loadAppConfig, loadDbConfig, loadProofConfig, loadSeedConfig } from './index.js';
+import { PROVIDER_TIMEOUT_MS } from './parts.js';
+import { refundBatchSize } from '../modules/payments/domain/refund-schedule.js';
 
 const SECRET = 'a'.repeat(32);
 const DEMO = 'ABCDEFGHIJKLMNOP';
@@ -189,6 +191,45 @@ describe('loadAppConfig validation', () => {
       loadAppConfig(env);
     } catch (err) {
       expect(String((err as Error).message)).not.toContain(SECRET);
+    }
+  });
+});
+
+describe('payments configuration (it-6)', () => {
+  it('names the provider timeout as one constant of 5 s that REFUND_LEASE_MS must exceed (N-234)', () => {
+    expect(PROVIDER_TIMEOUT_MS).toBe(5000);
+    const lease = String(PROVIDER_TIMEOUT_MS);
+    expect(() => loadAppConfig(envWith([...APP], { REFUND_LEASE_MS: lease }))).toThrow(/REFUND_LEASE_MS/);
+    expect(loadAppConfig(envWith([...APP], { REFUND_LEASE_MS: String(PROVIDER_TIMEOUT_MS + 1) })).refundLeaseMs).toBe(5001);
+  });
+
+  it('reads MOCKPAY_INTERNAL_URL, the mock-pay key and the webhook secret and tolerance', () => {
+    const cfg = loadAppConfig(envWith([...APP], { MOCKPAY_INTERNAL_URL: 'http://localhost:8081' }));
+    expect(cfg.mockpayInternalUrl).toBe('http://localhost:8081');
+    expect(cfg.mockpayApiKey).toBe(SECRET);
+    expect(cfg.webhookSigningSecret).toBe(SECRET);
+    expect(loadAppConfig(envWith([...APP])).mockpayInternalUrl).toBe('http://mock-pay:8081');
+  });
+
+  it('rejects an invalid MOCKPAY_INTERNAL_URL and WEBHOOK_TOLERANCE_SECONDS, naming the variable', () => {
+    expect(() => loadAppConfig(envWith([...APP], { MOCKPAY_INTERNAL_URL: 'not a url' }))).toThrow(/MOCKPAY_INTERNAL_URL/);
+    for (const bad of ['0', '-1', 'x']) {
+      expect(() => loadAppConfig(envWith([...APP], { WEBHOOK_TOLERANCE_SECONDS: bad }))).toThrow(/WEBHOOK_TOLERANCE_SECONDS/);
+    }
+  });
+
+  it('fails fast when the webhook secret or the mock-pay key file is missing or short, naming the variable', () => {
+    expect(() => loadAppConfig(envWith(APP.filter((n) => n !== 'webhook_secret')))).toThrow(/WEBHOOK_SIGNING_SECRET_FILE/);
+    expect(() => loadAppConfig(envWith(APP.filter((n) => n !== 'mockpay_api_key')))).toThrow(/MOCKPAY_API_KEY_FILE/);
+    expect(() => loadAppConfig(envWith([...APP], { WEBHOOK_SIGNING_SECRET_FILE: join(dir, 'short') }))).toThrow(/WEBHOOK_SIGNING_SECRET_FILE/);
+  });
+
+  it('derives a refund batch that finishes inside the lease for every valid REFUND_LEASE_MS', () => {
+    for (const lease of ['5001', '10000', '30000', '120000']) {
+      const cfg = loadAppConfig(envWith([...APP], { REFUND_LEASE_MS: lease }));
+      const batch = refundBatchSize(cfg.refundLeaseMs, PROVIDER_TIMEOUT_MS);
+      expect(batch).toBeGreaterThanOrEqual(1);
+      expect(batch === 1 || batch * PROVIDER_TIMEOUT_MS < cfg.refundLeaseMs).toBe(true);
     }
   });
 });
