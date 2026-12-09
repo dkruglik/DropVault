@@ -75,7 +75,7 @@ describe.skipIf(isWindows)('doctor items and exit codes', () => {
     expect(item(old, 'docker-engine').status).toBe('fail');
     const down = json(sandbox.run(['doctor', '--json'], { env: { STUB_ENGINE_DOWN: '1' } }));
     expect(item(down, 'docker-engine').detail).toBe('engine not running');
-    expect(item(down, 'docker-engine').command).toContain('systemctl start docker');
+    expect(item(down, 'docker-engine').command).toContain(process.platform === 'darwin' ? 'open -a Docker' : 'systemctl start docker');
   });
 
   it('checks Node 24 only in dev mode', () => {

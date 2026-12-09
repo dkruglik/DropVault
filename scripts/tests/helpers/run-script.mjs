@@ -91,7 +91,9 @@ const bashPath = () => process.env.DV_TEST_BASH ?? (existsSync('/bin/bash') ? '/
 
 /** Spawns dropvault.sh (or .ps1 on Windows) with the fake PATH. DV_TEST=1 unless `testMode: false`. */
 export function runScript(args, { sandbox, env = {}, input, testMode = true, script = isWindows ? 'ps1' : 'sh' } = {}) {
-  const childEnv = { PATH: sandbox.bin, HOME: sandbox.root, DV_STUB_LOG: sandbox.log, ...env };
+  // In test mode the port check defaults to port 1 (nothing listens there), so the real
+  // 5173/8080/8081/8025/5432 on the machine (CI starts postgres and mailpit) never leak in.
+  const childEnv = { PATH: sandbox.bin, HOME: sandbox.root, DV_STUB_LOG: sandbox.log, ...(testMode ? { DV_CHECK_PORTS: '1' } : {}), ...env };
   if (testMode) childEnv.DV_TEST = '1';
   else delete childEnv.DV_TEST;
   const file = path.join(sandbox.repo, 'scripts', script === 'ps1' ? 'dropvault.ps1' : 'dropvault.sh');
