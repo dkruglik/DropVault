@@ -6,6 +6,8 @@ const root = (path: string): string => fileURLToPath(new URL(path, import.meta.u
 
 export default defineConfig({
   test: {
+    // The proof reporter prints only when proof modules ran, so it is silent in every other run.
+    reporters: ['default', root('./backend/tests/proof/support/reporter.ts')],
     projects: [
       {
         test: {
@@ -55,6 +57,9 @@ export default defineConfig({
           name: 'proof',
           environment: 'node',
           include: ['backend/tests/proof/**/*.proof.test.ts'],
+          fileParallelism: false,
+          testTimeout: 180_000,
+          hookTimeout: 60_000,
         },
       },
     ],

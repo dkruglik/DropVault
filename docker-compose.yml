@@ -144,16 +144,17 @@ services:
       test: ["CMD", "/mailpit", "readyz"]
 
   proof:
-    # On demand (`--profile tools`); it-12 replaces the command with the proof tests.
+    # On demand (`--profile tools`): the four proof tests against backend and mock-pay (D25).
     profiles: [tools]
     build:
       context: .
       dockerfile: backend/Dockerfile
       target: test
     image: dropvault-proof:local
-    command: ["node", "-e", "process.exit(0)"]
     environment:
       DATABASE_HOST: postgres
+      WEB_ORIGIN: http://localhost:5173
+      HOLD_MINUTES: ${HOLD_MINUTES:-7}
       PROOF_BACKEND_URL: http://backend:8080
       MOCKPAY_INTERNAL_URL: http://mock-pay:8081
     volumes:

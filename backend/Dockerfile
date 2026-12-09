@@ -24,10 +24,14 @@ WORKDIR /app/backend
 USER node
 CMD ["sh", "-c", "npm run db:migrate && npm run db:seed"]
 
+# The proof tests (D25): `npm run test:proof` from the repo root, against the running stack.
 FROM build AS test
-WORKDIR /app/backend
+COPY vitest.config.ts ./
+# Vite writes its transient config bundle next to vitest.config.ts and its cache under node_modules/.vite.
+RUN mkdir -p node_modules/.vite && chown node /app node_modules/.vite
+WORKDIR /app
 USER node
-CMD ["node", "-e", "process.exit(0)"]
+CMD ["npm", "run", "test:proof"]
 
 # Runtime sources: the build stage's src without colocated tests.
 FROM build AS runtime-src
