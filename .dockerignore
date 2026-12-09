@@ -1,0 +1,9 @@
+# Every image builds from the repo root; Dockerfiles copy named paths only.
+.git
+.secrets
+**/.env*
+!**/.env.example
+**/node_modules
+**/dist
+**/coverage
+backend/src/generated

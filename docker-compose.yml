@@ -1,0 +1,171 @@
+name: dropvault
+
+# Every service's healthcheck uses these timings: `up -d --wait` returns seconds after a
+# service is ready and a cold tsx start gets about 80 s.
+x-health-timing: &health-timing
+  interval: 2s
+  timeout: 3s
+  retries: 30
+  start_period: 20s
+  start_interval: 1s
+
+x-secrets-done: &secrets-done
+  secrets-init:
+    condition: service_completed_successfully
+
+services:
+  secrets-init:
+    image: alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+    user: root
+    command: ["sh", "/secrets-init.sh"]
+    environment:
+      DV_UID: ${DV_UID:-}
+      DV_GID: ${DV_GID:-}
+    volumes:
+      - ./.secrets:/secrets:z
+      - ./scripts:/owner-ref:ro,z
+      - ./infra/secrets-init/secrets-init.sh:/secrets-init.sh:ro,z
+    restart: "no"
+
+  postgres:
+    image: postgres:17.12-alpine3.25@sha256:6317944d81b1119052f9ebacec92ed738d545f44a543ab7898d083f9591db5e5
+    environment:
+      POSTGRES_DB: dropvault
+      POSTGRES_USER: dropvault
+      POSTGRES_PASSWORD_FILE: /run/dv-secrets/pg_password
+    ports:
+      - "127.0.0.1:${DV_PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./.secrets/postgres:/run/dv-secrets:ro,z
+    depends_on: *secrets-done
+    healthcheck:
+      <<: *health-timing
+      test: ["CMD", "pg_isready", "-U", "dropvault", "-d", "dropvault"]
+
+  migrate:
+    # No-op until it-2 runs `db:migrate && db:seed` from the migrate stage.
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: dropvault-backend:local
+    command: ["node", "-e", "process.exit(0)"]
+    environment:
+      DATABASE_HOST: postgres
+    volumes:
+      - ./.secrets/migrate:/run/dv-secrets:ro,z
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: dropvault-backend:local
+    environment:
+      APP_ENV: local
+      PORT: "8080"
+      TRUST_PROXY: "true"
+      WEB_ORIGIN: http://localhost:5173
+      HOLD_MINUTES: ${HOLD_MINUTES:-7}
+      DATABASE_HOST: postgres
+      DATABASE_PASSWORD_FILE: /run/dv-secrets/pg_password
+      WEBHOOK_SIGNING_SECRET_FILE: /run/dv-secrets/webhook_secret
+      MOCKPAY_API_KEY_FILE: /run/dv-secrets/mockpay_api_key
+      COOKIE_SECRET_FILE: /run/dv-secrets/cookie_secret
+      MOCKPAY_INTERNAL_URL: http://mock-pay:8081
+      MOCKPAY_PUBLIC_URL: http://localhost:8081
+      EMAIL_PROVIDER: mailpit
+      MAILPIT_API_URL: http://mailpit:8025
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./.secrets/backend:/run/dv-secrets:ro,z
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *health-timing
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+
+  mock-pay:
+    build:
+      context: .
+      dockerfile: mock-pay/Dockerfile
+    image: dropvault-mock-pay:local
+    environment:
+      PORT: "8081"
+      WEB_ORIGIN: http://localhost:5173
+      MOCKPAY_PUBLIC_URL: http://localhost:8081
+      API_WEBHOOK_URL: http://backend:8080/internal/webhooks/mockpay
+      SLOW_DELAY_MS: ${SLOW_DELAY_MS:-30000}
+      DEV_CONTROLS: "true"
+      WEBHOOK_SIGNING_SECRET_FILE: /run/dv-secrets/webhook_secret
+      MOCKPAY_API_KEY_FILE: /run/dv-secrets/mockpay_api_key
+      MOCKPAY_DEV_KEY_FILE: /run/dv-secrets/mockpay_dev_key
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./.secrets/mock-pay:/run/dv-secrets:ro,z
+    depends_on: *secrets-done
+    healthcheck:
+      <<: *health-timing
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    image: dropvault-web:local
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      <<: *health-timing
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/"]
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    ports:
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      <<: *health-timing
+      test: ["CMD", "/mailpit", "readyz"]
+
+  proof:
+    # On demand (`--profile tools`); it-12 replaces the command with the proof tests.
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: dropvault-backend:local
+    command: ["node", "-e", "process.exit(0)"]
+    environment:
+      DATABASE_HOST: postgres
+      PROOF_BACKEND_URL: http://backend:8080
+      MOCKPAY_INTERNAL_URL: http://mock-pay:8081
+    volumes:
+      - ./.secrets/proof:/run/dv-secrets:ro,z
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      mock-pay:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:
