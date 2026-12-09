@@ -10,7 +10,7 @@ Players sign in, browse limited drops, reserve numbered or pooled units for a ho
 
 ## Before deploy
 
-1. Install Git, Docker (engine 25 or newer, Compose 2.24 or newer) and Node.js 24 (`.nvmrc`). Check them:
+1. Install Git, Docker (engine 25 or newer, Compose 2.24 or newer) and, for dev mode only, Node.js 24 (`.nvmrc`); Docker mode needs no Node.js on the host. Check them:
 
 ```bash
 bash scripts/dropvault.sh doctor
@@ -28,7 +28,7 @@ export DV_PG_PORT=5433
 
 ### Environment variables
 
-All values below are for the local stack. `APP_ENV` accepts `local` or `production`; `production` is refused at startup (no production email provider exists) and `SEED_ON_START=true` is also refused with it.
+All values below are for the local stack: the backend, mock-pay and compose settings. Secrets are listed separately below by their `*_FILE` variable. `APP_ENV` accepts `local` or `production`; `production` is refused at startup (no production email provider exists) and `SEED_ON_START=true` is also refused with it.
 
 | Variable | Value | Where | Required | Notes |
 |---|---|---|---|---|
@@ -58,6 +58,7 @@ All values below are for the local stack. `APP_ENV` accepts `local` or `producti
 | `SESSION_TTL_HOURS` | `12` | built-in default | no | |
 | `WEBHOOK_TOLERANCE_SECONDS` | `300` | built-in default | no | |
 | `DV_PG_PORT` | `5432` | shell | no | host port for PostgreSQL |
+| `DV_UID` / `DV_GID` | your user and group id (Linux) | shell | no | owner of the files `secrets-init` writes into `.secrets/` |
 | `SLOW_DELAY_MS` | `30000` | compose (mock-pay), shell override | no (default `30000`) | mock-pay "slow" scenario |
 | `DEV_CONTROLS` | `true` | compose (mock-pay) | no (default `true`) | needs the dev key when `true` |
 | `MOCKPAY_PUBLIC_URL` | `http://localhost:8081` | compose (mock-pay only) | no (same default) | pay-page Origin check; must match `form-action` in `web/Caddyfile` |
