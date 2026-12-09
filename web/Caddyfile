@@ -16,6 +16,7 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
 		X-Frame-Options DENY
+		# form-action must list the mock-pay public URL (MOCKPAY_PUBLIC_URL); change both together.
 		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self' http://localhost:8081"
 	}
 

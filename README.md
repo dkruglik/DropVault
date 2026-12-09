@@ -223,6 +223,7 @@ The review agents come from the `review-suite` plugin. In Claude Code, from the 
 - **Elevation needed (exit 7).** Without a terminal the script cannot ask for a password. Run the printed command in an administrator PowerShell or with `sudo` yourself, then rerun `doctor`.
 - **Start over.** `reset --all` stops the stack, deletes the database volume and `.secrets/` after a confirmation (it asks nothing and exits 5 without a terminal and without `--yes`) and starts fresh with new secrets and a new password.
 - **The password is not shown.** Only a terminal prints it. Run `urls` in your own terminal or read `.secrets/demo_password`.
+- **The pay page does not open after checkout (browser blocks the form).** The web server's Content-Security-Policy in `web/Caddyfile` allows form posts only to `http://localhost:8081` (`form-action`). If you serve mock-pay on another URL, set `MOCKPAY_PUBLIC_URL` for mock-pay and change `form-action` in `web/Caddyfile` to the same URL, then rebuild the web image.
 - **A service did not start (exit 6).** The last 50 log lines of the failing service are printed. More with `logs <service>`.
 
 ## What I cut
@@ -238,3 +239,5 @@ The review agents come from the `review-suite` plugin. In Claude Code, from the 
 
 - Not measured: the clean-machine time from nothing to a running system on Windows 11, macOS (Apple Silicon) and Ubuntu, by the README steps and by `/verify-dropvault`. The environment the code was written in cannot run Windows or macOS, so no per-OS time is stated.
 - Not verified: the full Docker path and `/verify-dropvault` by hand on Windows and macOS (CI runs the script tests on both, and the macOS `doctor` check, but cannot run Linux containers there); the Mailpit inbox and the QR code by hand in a browser on each OS; a keyboard-only pass through the serial picker and the date range filter; mobile width on a real device; the latency targets in `DECISIONS.md` (no load test was run).
+- Not verified: the 10-minute clean-machine start (REQ-38) was never timed on a clean machine.
+- Known issue, open: `npm audit` reports one high advisory, GHSA-7589-6fvf-x4pw (ReDoS in `effect`, through Prisma's CLI config loader). It is reached only at build and migrate time on the repository's own `prisma.config.ts`; the runtime image installs with `--omit=dev` and still carries the package through `@prisma/client`, but the server never loads it. `npm run verify` stops at its audit step (`npm audit --omit=dev`). The fix needs an npm override or a Prisma upgrade and waits for approval, See `DECISIONS.md`.
