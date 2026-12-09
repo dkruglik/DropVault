@@ -85,6 +85,10 @@ describe('CI workflow comparison (.github/workflows/verify.yml)', () => {
     expect(Object.keys(jobs).sort()).toEqual(['macos', 'ubuntu', 'windows']);
   });
 
+  it('runs the macos job on the Intel image (hosted arm64 macOS queues were not being served)', () => {
+    expect(jobs.macos.text).toMatch(/^\s+runs-on: macos-15-intel\s*$/m);
+  });
+
   it('every job checks out the full history', () => {
     for (const [name, job] of Object.entries(jobs)) {
       expect(job.text, name).toMatch(/actions\/checkout@[^\n]+\n\s+with:\n\s+fetch-depth: 0/);
