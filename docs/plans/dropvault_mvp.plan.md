@@ -7,46 +7,47 @@ todos:
     status: completed
   - id: it-1-foundation
     content: npm workspaces (backend, frontend, mock-pay, shared), lint limits, typecheck, vitest, verify scripts + CI matrix, typed config, Clock, docker compose skeleton (postgres, secrets-init, migrate, backend, web/Caddy, mailpit), .gitattributes, CLAUDE.md project section, AI_LOG.md, DECISIONS.md skeleton
-    status: pending
+    status: completed
   - id: it-2-schema-seed
     content: Prisma 7 schema (pg adapter) + SQL constraints (CHECKs, partial indexes), idempotent seed (3 games, ~150 offers, 2 drops opening during the demo, players + admin with the per-install demo password)
-    status: pending
+    status: completed
   - id: it-3-auth
     content: Handle + password login with session rotation, logout, logout-all, /api/auth/me, requireAuth / requireRole hooks, CSRF via @fastify/csrf-protection + Origin in browserStateChangeHooks, login rate limit
-    status: pending
+    status: completed
   - id: it-4-catalog
     content: Catalog search + combinable filters, derived drop state, stock endpoint (no-store), metadata cache with invalidation
-    status: pending
+    status: completed
   - id: it-5-reservation-core
     content: Reserve pooled / numbered (specific or any), all-or-nothing, per-player limit under a quota lock, cancel, sweeper + lazy expiry with injected Clock
-    status: pending
+    status: completed
   - id: it-6-payments-webhook
     content: mock-pay service (pay page succeed/fail/slow, signed webhooks, replay controls, refunds), checkout, webhook signature hook, payment state machine, late-payment fulfil-or-refund, refund retry job
-    status: pending
+    status: completed
   - id: it-7-purchases-gifts
     content: My purchases, receipts (128-bit id) with QR payload, gifting for another player, one-time claim link (hashed token, expiring, single-use) emailed to Mailpit via an outbox job
-    status: pending
+    status: completed
   - id: it-8-backoffice-api
     content: Admin create drop, live stock, orders list with webhook history, pause/resume, manual refund (units stay sold), audit log
-    status: pending
+    status: completed
   - id: it-9-design-system
     content: Mantine-based themed shared/ds layer, SerialPicker (4 states, keyboard grid) and DateTimeRangeFilter (date+time in one control) with component tests
-    status: pending
+    status: completed
   - id: it-10-player-ui
     content: Login, catalog with filters + countdowns + live stock polling, offer page, reservation countdown, checkout result page, My purchases with QR, gift claim page
-    status: pending
+    status: completed
   - id: it-11-backoffice-ui
     content: Back-office pages (create drop, drops with live stock meter, orders with webhook history, pause/resume, refund), role-guarded routes
-    status: pending
+    status: completed
   - id: it-12-proof-tests
     content: Four proof tests against the running stack (proof container, tools profile) printing a pass/fail table with stock numbers and a PROOF_REPORT JSON line
-    status: pending
+    status: completed
   - id: it-13-cross-platform-scripts-verify-skill
     content: Twin scripts scripts/dropvault.sh + scripts/dropvault.ps1 (doctor, install-prereqs, up, dev, seed, reset, urls, proof, logs, down) and the verify-dropvault skill (canonical in .cursor/skills, synced to .claude/skills) for Windows, macOS, Linux
-    status: pending
+    status: completed
   - id: it-14-docs-release
     content: Detailed README (prerequisites per OS, 3-step quick start, skill path, dev mode, logins, demo script, troubleshooting, cuts), DECISIONS.md, AI_LOG.md, clean-machine timing per OS, full verify, manual end-to-end
-    status: pending
+    status: in_progress
+    open: "npm audit high advisory in effect via prisma (dependency approval needed); clean-machine timing per OS and Windows Pester cases not run"
 isProject: false
 ---
 
