@@ -4,6 +4,7 @@ import { frameworkErrors, registerErrorHandling } from './presentation/http/erro
 import { createLogger } from './presentation/http/errors/logger.js';
 import { healthzRoute } from './presentation/http/routes/healthz.route.js';
 import { registerAuthModule, type AppDeps } from './register-auth-module.js';
+import { registerCatalogModule } from './register-catalog-module.js';
 
 export type { AppDeps, SecurityConfig } from './register-auth-module.js';
 
@@ -26,6 +27,9 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
   registerErrorHandling(app);
   void app.register(healthzRoute);
-  if (options.deps !== undefined) registerAuthModule(app, options.deps);
+  if (options.deps !== undefined) {
+    registerAuthModule(app, options.deps);
+    registerCatalogModule(app, options.deps);
+  }
   return app;
 }

@@ -59,3 +59,23 @@ export function orderData(
 }
 
 export const T0 = NOW;
+
+/** An offer plus its `offer_stock` row (every counter consistent with the CHECKs); `reserved`/`sold` shrink `available`. */
+export async function createOfferWithStock(
+  prisma: PrismaClient, fx: Fixture, over: Record<string, unknown> = {}, counts: { reserved?: number; sold?: number } = {},
+): Promise<string> {
+  const id = await createOffer(prisma, fx, over);
+  const total = (over['totalUnits'] as number | undefined) ?? 10;
+  const { reserved = 0, sold = 0 } = counts;
+  await prisma.offerStock.create({ data: { offerId: id, totalUnits: total, available: total - reserved - sold, reserved, sold } });
+  return id;
+}
+
+/** Moves the counters directly (simulates a reservation or a sell-out without the inventory module). */
+export async function setStockCounts(
+  prisma: PrismaClient, offerId: string, counts: { reserved?: number; sold?: number },
+): Promise<void> {
+  const stock = await prisma.offerStock.findUniqueOrThrow({ where: { offerId } });
+  const { reserved = 0, sold = 0 } = counts;
+  await prisma.offerStock.update({ where: { offerId }, data: { reserved, sold, available: stock.totalUnits - reserved - sold } });
+}
