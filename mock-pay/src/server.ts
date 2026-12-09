@@ -4,7 +4,7 @@ import { installShutdown } from './shutdown.js';
 
 async function main(): Promise<void> {
   const config = loadMockPayConfig();
-  const app = buildApp();
+  const app = buildApp({ config });
   installShutdown(app);
   await app.listen({ host: '0.0.0.0', port: config.port });
 }
