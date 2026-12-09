@@ -5,13 +5,24 @@
   "type": "module",
   "scripts": {
     "start": "node --import tsx src/server.ts",
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "demo:reset": "prisma migrate reset --force --skip-generate --skip-seed && tsx prisma/seed.ts"
   },
   "dependencies": {
     "@dropvault/shared": "1.0.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "fastify": "5.12.8",
+    "pg": "8.23.1",
     "pino": "10.4.0",
     "tsx": "4.23.15",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "prisma": "7.10.1"
   }
 }

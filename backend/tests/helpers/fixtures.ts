@@ -1,0 +1,61 @@
+import { randomBytes } from 'node:crypto';
+import type { PrismaClient } from '../../src/shared/db/prisma-client.js';
+
+/** Per-file unique fixtures (rule 11): every row hangs off one game and two players with a unique prefix. */
+export interface Fixture {
+  readonly prefix: string;
+  readonly gameId: number;
+  readonly buyerId: string;
+  readonly beneficiaryId: string;
+}
+
+export function uniquePrefix(tag: string): string {
+  return `t-${tag}-${randomBytes(4).toString('hex')}`;
+}
+
+export async function createFixture(prisma: PrismaClient, tag: string): Promise<Fixture> {
+  const prefix = uniquePrefix(tag);
+  const game = await prisma.game.create({ data: { slug: prefix, name: prefix } });
+  const mk = (n: string): Promise<{ id: string }> =>
+    prisma.player.create({
+      data: { handle: `${prefix}-${n}`, email: `${prefix}-${n}@test.local`, displayName: n, passwordHash: 'x', role: 'player' },
+    });
+  const [buyer, beneficiary] = [await mk('buyer'), await mk('ben')];
+  return { prefix, gameId: game.id, buyerId: buyer.id, beneficiaryId: beneficiary.id };
+}
+
+const NOW = new Date('2026-12-09T12:00:00Z');
+const HOUR = 3_600_000;
+
+export function offerData(fx: Fixture, over: Record<string, unknown> = {}): Parameters<PrismaClient['offer']['create']>[0]['data'] {
+  return {
+    gameId: fx.gameId, title: `${fx.prefix} offer`, category: 'skin', priceMinor: 500n, stockType: 'pooled',
+    totalUnits: 10, perPlayerLimit: 2, opensAt: NOW, endsAt: new Date(NOW.getTime() + HOUR), ...over,
+  } as never;
+}
+
+export async function createOffer(prisma: PrismaClient, fx: Fixture, over: Record<string, unknown> = {}): Promise<string> {
+  const offer = await prisma.offer.create({ data: offerData(fx, over) });
+  return offer.id;
+}
+
+export async function createReservation(prisma: PrismaClient, fx: Fixture, offerId: string): Promise<string> {
+  const r = await prisma.reservation.create({
+    data: {
+      offerId, buyerId: fx.buyerId, beneficiaryId: fx.beneficiaryId, quantity: 2, status: 'active',
+      expiresAt: new Date(NOW.getTime() + HOUR),
+    },
+  });
+  return r.id;
+}
+
+export function orderData(
+  fx: Fixture, offerId: string, reservationId: string, over: Record<string, unknown> = {},
+): Parameters<PrismaClient['order']['create']>[0]['data'] {
+  return {
+    reservationId, offerId, buyerId: fx.buyerId, beneficiaryId: fx.beneficiaryId, quantity: 2,
+    unitPriceMinor: 500n, amountMinor: 1000n, status: 'pending_payment', paymentStatus: 'pending', ...over,
+  } as never;
+}
+
+export const T0 = NOW;

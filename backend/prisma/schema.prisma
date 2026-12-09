@@ -1,0 +1,252 @@
+// CHECK constraints and partial indexes live in hand-written SQL in the first migration (Prisma
+// cannot express them); this file models tables, keys, relations and the trigram index.
+// Partial indexes that exist only in SQL (prisma migrate diff ignores them):
+//   ix_units_free            units (offer_id, serial)      WHERE status = 'free'
+//   ix_res_active_expiry     reservations (expires_at)     WHERE status = 'active'
+//   ix_orders_refund_due     orders (next_refund_at)       WHERE status = 'refund_pending'
+//   ix_gift_email_due        gift_claims (next_attempt_at) WHERE email_status = 'pending'
+// The trigram index needs the pg_trgm extension, created in the same migration.
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Game {
+  id     Int     @id @default(autoincrement())
+  slug   String  @unique
+  name   String
+  offers Offer[]
+
+  @@map("games")
+}
+
+model Player {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  handle              String        @unique
+  email               String        @unique
+  displayName         String        @map("display_name")
+  passwordHash        String        @map("password_hash")
+  role                String
+  sessions            Session[]
+  offersCreated       Offer[]
+  quotas              PlayerOfferQuota[]
+  reservationsBought  Reservation[] @relation("ReservationBuyer")
+  reservationsBenefit Reservation[] @relation("ReservationBeneficiary")
+  ordersBought        Order[]       @relation("OrderBuyer")
+  ordersBenefit       Order[]       @relation("OrderBeneficiary")
+  giftClaims          GiftClaim[]
+  auditEntries        AuditLog[]
+
+  @@map("players")
+}
+
+model Session {
+  tokenHash String   @id @map("token_hash")
+  playerId  String   @map("player_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt], map: "ix_sessions_expires_at")
+  @@index([playerId], map: "ix_sessions_player_id")
+  @@map("sessions")
+}
+
+model Offer {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gameId         Int               @map("game_id")
+  title          String
+  category       String
+  priceMinor     BigInt            @map("price_minor")
+  currency       String            @default("USD")
+  stockType      String            @map("stock_type")
+  totalUnits     Int               @map("total_units")
+  perPlayerLimit Int               @map("per_player_limit")
+  opensAt        DateTime          @map("opens_at") @db.Timestamptz(6)
+  endsAt         DateTime          @map("ends_at") @db.Timestamptz(6)
+  pausedAt       DateTime?         @map("paused_at") @db.Timestamptz(6)
+  createdBy      String?           @map("created_by") @db.Uuid
+  game           Game              @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  creator        Player?           @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  stock          OfferStock?
+  units          Unit[]
+  quotas         PlayerOfferQuota[]
+  reservations   Reservation[]
+  orders         Order[]
+
+  @@index([gameId], map: "ix_offers_game_id")
+  @@index([opensAt], map: "ix_offers_opens_at")
+  @@index([category], map: "ix_offers_category")
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "ix_offers_title_trgm")
+  @@map("offers")
+}
+
+model OfferStock {
+  offerId    String @id @map("offer_id") @db.Uuid
+  totalUnits Int    @map("total_units")
+  available  Int
+  reserved   Int
+  sold       Int
+  offer      Offer  @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@map("offer_stock")
+}
+
+model Unit {
+  id            Int          @id @default(autoincrement())
+  offerId       String       @map("offer_id") @db.Uuid
+  serial        Int
+  status        String       @default("free")
+  reservationId String?      @map("reservation_id") @db.Uuid
+  orderId       String?      @map("order_id") @db.Uuid
+  offer         Offer        @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  reservation   Reservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  order         Order?       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([offerId, serial], map: "uq_units_offer_serial")
+  @@index([reservationId], map: "ix_units_reservation_id")
+  @@index([orderId], map: "ix_units_order_id")
+  @@map("units")
+}
+
+model PlayerOfferQuota {
+  playerId String @map("player_id") @db.Uuid
+  offerId  String @map("offer_id") @db.Uuid
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  offer    Offer  @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, offerId])
+  @@map("player_offer_quota")
+}
+
+model Reservation {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  offerId       String    @map("offer_id") @db.Uuid
+  buyerId       String    @map("buyer_id") @db.Uuid
+  beneficiaryId String    @map("beneficiary_id") @db.Uuid
+  quantity      Int
+  status        String
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  releasedAt    DateTime? @map("released_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  offer         Offer     @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  buyer         Player    @relation("ReservationBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  beneficiary   Player    @relation("ReservationBeneficiary", fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  units         Unit[]
+  order         Order?
+
+  @@index([beneficiaryId, offerId, status], map: "ix_res_beneficiary_offer_status")
+  @@index([offerId], map: "ix_res_offer_id")
+  @@map("reservations")
+}
+
+model Order {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reservationId     String         @unique(map: "uq_orders_reservation_id") @map("reservation_id") @db.Uuid
+  buyerId           String         @map("buyer_id") @db.Uuid
+  beneficiaryId     String         @map("beneficiary_id") @db.Uuid
+  offerId           String         @map("offer_id") @db.Uuid
+  quantity          Int
+  unitPriceMinor    BigInt         @map("unit_price_minor")
+  amountMinor       BigInt         @map("amount_minor")
+  currency          String         @default("USD")
+  status            String
+  paymentStatus     String         @map("payment_status")
+  providerSessionId String?        @unique(map: "uq_orders_provider_session_id") @map("provider_session_id")
+  refundReason      String?        @map("refund_reason")
+  serials           Int[]
+  refundAttempts    Int            @default(0) @map("refund_attempts")
+  nextRefundAt      DateTime?      @map("next_refund_at") @db.Timestamptz(6)
+  paidAt            DateTime?      @map("paid_at") @db.Timestamptz(6)
+  confirmedAt       DateTime?      @map("confirmed_at") @db.Timestamptz(6)
+  refundedAt        DateTime?      @map("refunded_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  reservation       Reservation    @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  buyer             Player         @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  beneficiary       Player         @relation("OrderBeneficiary", fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  offer             Offer          @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  units             Unit[]
+  receipt           Receipt?
+  webhookEvents     WebhookEvent[]
+  webhookDeliveries WebhookDelivery[]
+  giftClaim         GiftClaim?
+
+  @@index([beneficiaryId, status], map: "ix_orders_beneficiary_status")
+  @@index([buyerId], map: "ix_orders_buyer_id")
+  @@index([offerId, status], map: "ix_orders_offer_status")
+  @@map("orders")
+}
+
+model Receipt {
+  id       String   @id
+  orderId  String   @unique(map: "uq_receipts_order_id") @map("order_id") @db.Uuid
+  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@map("receipts")
+}
+
+model WebhookEvent {
+  id              Int      @id @default(autoincrement())
+  providerEventId String   @unique(map: "uq_wh_provider_event_id") @map("provider_event_id")
+  orderId         String   @map("order_id") @db.Uuid
+  type            String
+  firstReceivedAt DateTime @default(now()) @map("first_received_at") @db.Timestamptz(6)
+  outcome         String?
+  payload         Json
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId], map: "ix_wh_events_order_id")
+  @@map("webhook_events")
+}
+
+model WebhookDelivery {
+  id              Int      @id @default(autoincrement())
+  providerEventId String   @map("provider_event_id")
+  orderId         String?  @map("order_id") @db.Uuid
+  receivedAt      DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+  outcome         String
+  order           Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, receivedAt], map: "ix_wh_deliveries_order_received")
+  @@map("webhook_deliveries")
+}
+
+model GiftClaim {
+  id            Int       @id @default(autoincrement())
+  orderId       String    @unique(map: "uq_gift_order_id") @map("order_id") @db.Uuid
+  recipientId   String    @map("recipient_id") @db.Uuid
+  tokenHash     String?   @unique(map: "uq_gift_token_hash") @map("token_hash")
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  claimedAt     DateTime? @map("claimed_at") @db.Timestamptz(6)
+  emailStatus   String    @default("pending") @map("email_status")
+  emailAttempts Int       @default(0) @map("email_attempts")
+  nextAttemptAt DateTime? @map("next_attempt_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  recipient     Player    @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@index([recipientId], map: "ix_gift_recipient_id")
+  @@map("gift_claims")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    String   @map("actor_id") @db.Uuid
+  action     String
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  details    Json?
+  at         DateTime @default(now()) @db.Timestamptz(6)
+  actor      Player   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([at], map: "ix_audit_at")
+  @@map("audit_log")
+}
