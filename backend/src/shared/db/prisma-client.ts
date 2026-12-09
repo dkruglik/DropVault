@@ -10,3 +10,6 @@ export function createPrismaClient(config: DbConfig = loadDbConfig()): PrismaCli
   const adapter = new PrismaPg({ host, port, database: name, user, password });
   return new PrismaClient({ adapter });
 }
+
+/** The client handed to an interactive transaction callback. */
+export type DbTransaction = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];

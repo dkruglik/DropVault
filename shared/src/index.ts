@@ -1,3 +1,4 @@
 export const SHARED_VERSION = 1;
 
 export * from './api-error.js';
+export * from './auth.js';
