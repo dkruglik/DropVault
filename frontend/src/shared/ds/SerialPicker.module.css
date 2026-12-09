@@ -1,0 +1,58 @@
+.grid {
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: repeat(var(--dv-serial-columns), minmax(2.75rem, 1fr));
+  overflow-x: auto;
+}
+
+.row {
+  display: contents;
+}
+
+.cell {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 2px solid var(--mantine-color-gray-6);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-white);
+  color: var(--mantine-color-black);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--mantine-color-dv-9);
+  outline-offset: 2px;
+}
+
+/* Non-colour cues (WCAG 1.4.1): border style and a glyph per state. */
+.reserved {
+  border-style: dashed;
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
+  cursor: not-allowed;
+}
+
+.sold {
+  border-style: solid;
+  background: var(--mantine-color-gray-3);
+  color: var(--mantine-color-gray-8);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.mine {
+  border-style: double;
+  border-width: 4px;
+  border-color: var(--mantine-color-dv-8);
+}
+
+.selected {
+  background: var(--mantine-color-dv-8);
+  border-color: var(--mantine-color-dv-9);
+  color: var(--mantine-color-white);
+}
