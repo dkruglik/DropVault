@@ -1,5 +1,5 @@
 import { act, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, OFFER_ID, offerBody, renderApp, stockBody } from '../../../test/fakeApi';
 import { CatalogPage } from './CatalogPage';
 
@@ -12,6 +12,15 @@ function catalog(items: Record<string, unknown>[], stockAvailable = 4) {
     [`GET /api/offers/${OFFER_ID}/stock`]: { body: stockBody(stockAvailable, NOW) },
   });
 }
+
+// Freeze Date only (timers stay real, so findBy*/waitFor work): the countdown text cannot drift under load.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(NOW));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('CatalogPage', () => {
   it('sends the URL filters to the API and lists the offers with state and countdown', async () => {

@@ -1,12 +1,21 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, OFFER_ID, offerBody, renderApp, stockBody, USER } from '../../../test/fakeApi';
 import { ReservationPage } from './ReservationPage';
 
 const RES_ID = '33333333-3333-4333-8333-333333333333';
 const NOW = '2026-12-09T12:00:00.000Z';
+
+// Freeze Date only (timers stay real, so findBy*/waitFor work): the countdown text cannot drift under load.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(NOW));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('ReservationPage', () => {
   const base = {

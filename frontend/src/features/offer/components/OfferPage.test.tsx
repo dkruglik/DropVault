@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, OFFER_ID, offerBody, renderApp, stockBody, USER } from '../../../test/fakeApi';
 import { OfferPage } from './OfferPage';
 
@@ -29,6 +29,15 @@ function renderOffer(api: ReturnType<typeof fakeApi>) {
     `/offers/${OFFER_ID}`,
   );
 }
+
+// Freeze Date only (timers stay real, so findBy*/waitFor work): the countdown text cannot drift under load.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(NOW));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('OfferPage pooled', () => {
   it('shows the drop with state, price and a countdown to the end', async () => {
