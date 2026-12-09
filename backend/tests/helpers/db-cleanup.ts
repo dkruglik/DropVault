@@ -16,6 +16,6 @@ export async function cleanupFixture(prisma: PrismaClient, fx: Fixture): Promise
   await prisma.playerOfferQuota.deleteMany({ where: { offerId: { in: offerIds } } });
   await prisma.offerStock.deleteMany({ where: { offerId: { in: offerIds } } });
   await prisma.offer.deleteMany({ where: { id: { in: offerIds } } });
-  await prisma.player.deleteMany({ where: { id: { in: players } } });
+  await prisma.player.deleteMany({ where: { OR: [{ id: { in: players } }, { handle: { startsWith: fx.prefix } }] } });
   await prisma.game.deleteMany({ where: { id: fx.gameId } });
 }

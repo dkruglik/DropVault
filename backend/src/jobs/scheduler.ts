@@ -8,7 +8,12 @@ export interface JobDefinition {
   /** The `pg_try_advisory_xact_lock` key; unique per job. */
   readonly lockKey: number;
   readonly intervalMs: number;
-  run(tx: DbTransaction): Promise<void>;
+  /**
+   * One unit of work inside the tick's locked transaction. Returning `'more'` commits it and runs
+   * another locked transaction at once, so a long backlog is drained one short transaction at a
+   * time instead of holding locks across batches (D44).
+   */
+  run(tx: DbTransaction): Promise<void | 'more'>;
 }
 
 interface JobState {
@@ -78,19 +83,29 @@ export class Scheduler {
 
   private async runLocked(job: JobDefinition): Promise<TickOutcome> {
     try {
-      return await this.prisma.$transaction(
-        async (tx) => {
-          const rows = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(${job.lockKey}::bigint) AS locked`;
-          if (rows[0]?.locked !== true) return 'skipped';
-          await job.run(tx);
-          return 'ran';
-        },
-        { timeout: TX_TIMEOUT_MS },
-      );
+      let outcome: TickOutcome;
+      let more: boolean;
+      do {
+        ({ outcome, more } = await this.runOnce(job));
+      } while (more && !this.stopped);
+      return outcome;
     } catch (err) {
       this.log.error({ job: job.name, err }, 'job tick failed, retried at the next interval');
       return 'failed';
     }
+  }
+
+  /** One transaction that takes the advisory lock itself (D47) and runs the job once. */
+  private runOnce(job: JobDefinition): Promise<{ outcome: TickOutcome; more: boolean }> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const rows = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(${job.lockKey}::bigint) AS locked`;
+        if (rows[0]?.locked !== true) return { outcome: 'skipped' as const, more: false };
+        const result = await job.run(tx);
+        return { outcome: 'ran' as const, more: result === 'more' };
+      },
+      { timeout: TX_TIMEOUT_MS },
+    );
   }
 
   private track(promise: Promise<unknown>): void {

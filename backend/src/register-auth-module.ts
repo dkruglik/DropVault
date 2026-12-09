@@ -17,8 +17,10 @@ export interface AppDeps {
   readonly prisma: PrismaClient;
   readonly clock: Clock;
   readonly security: SecurityConfig;
+  /** HOLD_MINUTES: how long a reservation holds its units (D4). */
+  readonly holdMinutes: number;
   /** Present in the server process only; tests tick jobs themselves. */
-  readonly jobs?: { readonly sessionPurgeIntervalMs: number };
+  readonly jobs?: { readonly sessionPurgeIntervalMs: number; readonly sweeperIntervalMs: number };
 }
 
 declare module 'fastify' {

@@ -3,6 +3,9 @@
  * so they are safe to return to the client and to log (rule 13 exception, DECISIONS.md).
  */
 export class AppError extends Error {
+  /** Optional detail names (validation paths, or the taken serials of a SERIAL_TAKEN); never request text. */
+  readonly fields?: readonly string[];
+
   constructor(
     readonly code: string,
     message: string,
@@ -47,5 +50,12 @@ export class ConflictError extends AppError {
 export class ProviderUnavailableError extends AppError {
   constructor(options?: { cause?: unknown }) {
     super('PROVIDER_UNAVAILABLE', 'The payment provider is unavailable, try again', 502, options);
+  }
+}
+
+/** The database pool or a transaction ran out of time under load; the client may retry (503). */
+export class ServiceBusyError extends AppError {
+  constructor(options?: { cause?: unknown }) {
+    super('SERVICE_BUSY', 'The service is busy, try again', 503, options);
   }
 }

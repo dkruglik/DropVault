@@ -12,7 +12,8 @@ async function main(): Promise<void> {
     deps: {
       prisma,
       clock: new SystemClock(),
-      jobs: { sessionPurgeIntervalMs: config.sessionPurgeIntervalMs },
+      holdMinutes: config.holdMinutes,
+      jobs: { sessionPurgeIntervalMs: config.sessionPurgeIntervalMs, sweeperIntervalMs: config.sweeperIntervalMs },
       security: {
         webOrigin: config.webOrigin,
         cookieSecret: config.cookieSecret,

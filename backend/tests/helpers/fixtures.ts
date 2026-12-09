@@ -79,3 +79,27 @@ export async function setStockCounts(
   const { reserved = 0, sold = 0 } = counts;
   await prisma.offerStock.update({ where: { offerId }, data: { reserved, sold, available: stock.totalUnits - reserved - sold } });
 }
+
+/** More players for parallel scenarios; handles carry the fixture prefix so `cleanupFixture` removes them. */
+export async function createPlayers(prisma: PrismaClient, fx: Fixture, count: number): Promise<string[]> {
+  const ids: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const handle = `${fx.prefix}-p${i}`;
+    const player = await prisma.player.create({
+      data: { handle, email: `${handle}@test.local`, displayName: handle, passwordHash: 'x', role: 'player' },
+    });
+    ids.push(player.id);
+  }
+  return ids;
+}
+
+/** A numbered offer with `total` free units (serials 1..total) and its stock row. */
+export async function createNumberedOffer(
+  prisma: PrismaClient, fx: Fixture, total: number, over: Record<string, unknown> = {},
+): Promise<string> {
+  const id = await createOfferWithStock(prisma, fx, { stockType: 'numbered', totalUnits: total, ...over });
+  await prisma.unit.createMany({
+    data: Array.from({ length: total }, (_, i) => ({ offerId: id, serial: i + 1, status: 'free' })),
+  });
+  return id;
+}

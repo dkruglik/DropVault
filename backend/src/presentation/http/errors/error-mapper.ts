@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { ApiError } from '@dropvault/shared';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { AppError, NotFoundError, ValidationError } from '../../../shared/errors/index.js';
+import { AppError, NotFoundError } from '../../../shared/errors/index.js';
 import { logRequestError } from './log-request-error.js';
 import { routeOf, UNMATCHED_ROUTE } from './logger.js';
 
@@ -42,7 +42,7 @@ function isCsrfError(err: unknown): boolean {
 
 function mapAppError(err: AppError): MappedError {
   const base = { statusCode: err.statusCode, code: err.code, message: err.message };
-  const withFields = err instanceof ValidationError ? { ...base, fields: err.fields } : base;
+  const withFields = err.fields === undefined ? base : { ...base, fields: err.fields };
   return err.statusCode >= 500 ? { ...withFields, errorId: newErrorId() } : withFields;
 }
 
