@@ -1,0 +1,9 @@
+.page {
+  max-inline-size: 24rem;
+  margin-inline: auto;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
