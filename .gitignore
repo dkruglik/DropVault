@@ -6,4 +6,14 @@
 .claude/skills/*
 !.claude/skills/verify-dropvault/
 docs/plans/reviews
-scripts
+scripts/sync-ai-rules.mjs
+scripts/sync-ai-rules.test.mjs
+.agent-run.json
+
+# DropVault
+.secrets/
+.env
+node_modules
+dist
+coverage
+backend/src/generated/

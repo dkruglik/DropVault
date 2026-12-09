@@ -1,0 +1,30 @@
+{
+  "name": "dropvault",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": [
+    "backend",
+    "frontend",
+    "mock-pay",
+    "shared"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p backend && tsc --noEmit -p mock-pay && tsc --noEmit -p shared && tsc --noEmit -p frontend",
+    "test": "node scripts/verify.mjs verify-fast-part",
+    "verify-fast-part": "node scripts/verify.mjs verify-fast-part",
+    "verify": "node scripts/verify.mjs verify",
+    "test:proof": "vitest run --project proof",
+    "build": "npm run build -w frontend"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}
