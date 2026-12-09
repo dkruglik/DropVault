@@ -14,6 +14,11 @@ export interface JobDefinition {
    * time instead of holding locks across batches (D44).
    */
   run(tx: DbTransaction): Promise<void | 'more'>;
+  /**
+   * Work that must not run inside the locked transaction (a vendor call, D43). It runs after each
+   * committed `run`, still single-flight; a throw is logged and the next interval retries.
+   */
+  afterCommit?(): Promise<void>;
 }
 
 interface JobState {
@@ -87,6 +92,7 @@ export class Scheduler {
       let more: boolean;
       do {
         ({ outcome, more } = await this.runOnce(job));
+        if (outcome === 'ran') await job.afterCommit?.();
       } while (more && !this.stopped);
       return outcome;
     } catch (err) {

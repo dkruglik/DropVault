@@ -57,6 +57,44 @@ describe('Scheduler single-flight (D47)', () => {
 
 });
 
+describe('Scheduler afterCommit (D43)', () => {
+  it('runs afterCommit once the locked transaction committed, outside the advisory lock', async () => {
+    const { log } = capture();
+    const scheduler = new Scheduler(prisma, log);
+    const order: string[] = [];
+    let lockedDuring: boolean | undefined;
+    scheduler.register({
+      name: 'a', lockKey: 470006, intervalMs: 1000,
+      run: () => { order.push('run'); return Promise.resolve(); },
+      afterCommit: async () => {
+        order.push('after');
+        lockedDuring = await prisma.$transaction(async (tx) => {
+          const rows = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(${470006}::bigint) AS locked`;
+          return rows[0]?.locked === true;
+        });
+      },
+    });
+    expect(await scheduler.tick('a')).toBe('ran');
+    expect(order).toEqual(['run', 'after']);
+    expect(lockedDuring).toBe(true);
+  });
+
+  it('does not run afterCommit when the tick was skipped', async () => {
+    const { log } = capture();
+    const scheduler = new Scheduler(prisma, log);
+    let after = 0;
+    scheduler.register({
+      name: 'b', lockKey: 470007, intervalMs: 1000, run: () => Promise.resolve(),
+      afterCommit: () => { after += 1; return Promise.resolve(); },
+    });
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${470007}::bigint)`;
+      expect(await scheduler.tick('b')).toBe('skipped');
+    });
+    expect(after).toBe(0);
+  });
+});
+
 describe('Scheduler lifecycle', () => {
   it('does nothing after stop(): no tick, no kick, no rerun', async () => {
     const { log } = capture();
