@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { AuthApi } from '../features/auth/services/AuthApi';
+import { CheckoutApi } from '../features/checkout/services/CheckoutApi';
 import { CatalogApi } from '../features/catalog/services/CatalogApi';
 import { OfferApi } from '../features/offer/services/OfferApi';
 import type { ApiClient } from '../shared/lib/api-client';
@@ -7,11 +8,12 @@ import type { ApiClient } from '../shared/lib/api-client';
 export interface Services {
   readonly auth: AuthApi;
   readonly catalog: CatalogApi;
+  readonly checkout: CheckoutApi;
   readonly offers: OfferApi;
 }
 
 export function createServices(client: ApiClient): Services {
-  return { auth: new AuthApi(client), catalog: new CatalogApi(client), offers: new OfferApi(client) };
+  return { auth: new AuthApi(client), catalog: new CatalogApi(client), checkout: new CheckoutApi(client), offers: new OfferApi(client) };
 }
 
 const ServicesContext = createContext<Services | null>(null);
