@@ -42,12 +42,11 @@ todos:
     content: Four proof tests against the running stack (proof container, tools profile) printing a pass/fail table with stock numbers and a PROOF_REPORT JSON line
     status: completed
   - id: it-13-cross-platform-scripts-verify-skill
-    content: Twin scripts scripts/dropvault.sh + scripts/dropvault.ps1 (doctor, install-prereqs, up, dev, seed, reset, urls, proof, logs, down) and the verify-dropvault skill (canonical in .cursor/skills, synced to .claude/skills) for Windows, macOS, Linux
+    content: Twin scripts scripts/dropvault.sh + scripts/dropvault.ps1 (doctor, install-prereqs, up, dev, seed, reset, urls, proof, logs, down) and the verify-dropvault skill (canonical in .cursor/skills, synced to .claude/skills) for Windows, macOS, Linux. Still open - Windows Pester cases not run (Linux sandbox)
     status: completed
   - id: it-14-docs-release
-    content: Detailed README (prerequisites per OS, 3-step quick start, skill path, dev mode, logins, demo script, troubleshooting, cuts), DECISIONS.md, AI_LOG.md, clean-machine timing per OS, full verify, manual end-to-end
+    content: Detailed README (prerequisites per OS, 3-step quick start, skill path, dev mode, logins, demo script, troubleshooting, cuts), DECISIONS.md, AI_LOG.md, clean-machine timing per OS, full verify, manual end-to-end. Still open - npm audit high advisory in effect via prisma (dependency approval needed); clean-machine timing per OS not measured
     status: in_progress
-    open: "npm audit high advisory in effect via prisma (dependency approval needed); clean-machine timing per OS and Windows Pester cases not run"
 isProject: false
 ---
 
