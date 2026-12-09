@@ -9,12 +9,17 @@ interface Entry<V> {
 /** In-process LRU with a TTL on a `Map` (insertion order = recency); no dependency (D7). */
 export class TtlLruCache<V> implements MetadataCache<V> {
   private readonly entries = new Map<string, Entry<V>>();
+  private versionCounter = 0;
 
   constructor(
     private readonly clock: Clock,
     private readonly ttlMs: number,
     private readonly maxKeys: number,
   ) {}
+
+  get version(): number {
+    return this.versionCounter;
+  }
 
   get size(): number {
     return this.entries.size;
@@ -29,7 +34,8 @@ export class TtlLruCache<V> implements MetadataCache<V> {
     return entry.value;
   }
 
-  set(key: string, value: V): void {
+  set(key: string, value: V, loadedAtVersion?: number): void {
+    if (loadedAtVersion !== undefined && loadedAtVersion !== this.versionCounter) return;
     this.entries.delete(key);
     this.entries.set(key, { value, expiresAt: this.clock.now().getTime() + this.ttlMs });
     while (this.entries.size > this.maxKeys) {
@@ -40,6 +46,7 @@ export class TtlLruCache<V> implements MetadataCache<V> {
   }
 
   clear(): void {
+    this.versionCounter += 1;
     this.entries.clear();
   }
 }

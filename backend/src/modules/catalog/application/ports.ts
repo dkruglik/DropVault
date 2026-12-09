@@ -53,8 +53,11 @@ export interface GameRepository {
 }
 
 export interface MetadataCache<V> {
+  /** Bumped by every `clear()`; a load stores its result only if the version is unchanged since it started. */
+  readonly version: number;
   get(key: string): V | undefined;
-  set(key: string, value: V): void;
+  /** Ignored when `loadedAtVersion` is given and differs from `version` (the load began before an invalidation). */
+  set(key: string, value: V, loadedAtVersion?: number): void;
   clear(): void;
 }
 

@@ -33,7 +33,7 @@ export function metadataCacheKey(filter: MetadataFilter): string {
 
 /** D7: cached ordered metadata, then per request fresh stock, derived state, state filter and page. */
 export class ListOffersService {
-  private readonly inFlight = new Map<string, Promise<readonly OfferMetadata[]>>();
+  private readonly inFlight = new Map<string, { readonly version: number; readonly query: Promise<readonly OfferMetadata[]> }>();
 
   constructor(
     private readonly metadata: OfferMetadataRepository,
@@ -63,14 +63,18 @@ export class ListOffersService {
     const key = metadataCacheKey(filter);
     const hit = this.cache.get(key);
     if (hit !== undefined) return Promise.resolve(hit);
+    const version = this.cache.version;
     const pending = this.inFlight.get(key);
-    if (pending !== undefined) return pending;
+    if (pending?.version === version) return pending.query;
     const query = this.metadata.findMatching(filter).then((rows) => {
-      this.cache.set(key, rows);
+      this.cache.set(key, rows, version);
       return rows;
     });
-    this.inFlight.set(key, query);
-    const forget = (): void => void this.inFlight.delete(key);
+    const entry = { version, query };
+    this.inFlight.set(key, entry);
+    const forget = (): void => {
+      if (this.inFlight.get(key) === entry) this.inFlight.delete(key);
+    };
     query.then(forget, forget);
     return query;
   }
