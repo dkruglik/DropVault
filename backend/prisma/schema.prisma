@@ -181,6 +181,7 @@ model Order {
   @@index([beneficiaryId, status], map: "ix_orders_beneficiary_status")
   @@index([buyerId], map: "ix_orders_buyer_id")
   @@index([offerId, status], map: "ix_orders_offer_status")
+  @@index([createdAt(sort: Desc), id], map: "ix_orders_created_at")
   @@map("orders")
 }
 
