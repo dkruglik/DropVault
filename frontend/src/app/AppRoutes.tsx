@@ -8,6 +8,9 @@ const CatalogPage = lazy(() => import('../features/catalog/components/CatalogPag
 const LoginPage = lazy(() => import('../features/auth/components/LoginPage').then((m) => ({ default: m.LoginPage })));
 const OfferPage = lazy(() => import('../features/offer/components/OfferPage').then((m) => ({ default: m.OfferPage })));
 const ReservationPage = lazy(() => import('../features/checkout/components/ReservationPage').then((m) => ({ default: m.ReservationPage })));
+const CheckoutResultPage = lazy(() =>
+  import('../features/checkout/components/CheckoutResultPage').then((m) => ({ default: m.CheckoutResultPage })),
+);
 
 function NotFoundPage() {
   return (
@@ -34,6 +37,14 @@ export function AppRoutes() {
             element={
               <RequireRole>
                 <ReservationPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="checkout/:orderId/result"
+            element={
+              <RequireRole>
+                <CheckoutResultPage />
               </RequireRole>
             }
           />
