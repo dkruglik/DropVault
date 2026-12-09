@@ -197,7 +197,7 @@ There is no production to roll back. Stop the stack with `bash scripts/dropvault
 
 ## Known limits
 
-- TODO(operator): `npm audit` reports the high advisory GHSA-7589-6fvf-x4pw in `effect@3.20.0` (through `prisma@7.10.1` and `@prisma/config`). It needs approval for an npm override `effect>=3.22.1` or a Prisma upgrade. `npm run verify` fails at its audit step until then. It is reached only at build and migrate time. See `DECISIONS.md`; re-check 2027-01-09.
+- Dependency override: `effect` is pinned to 3.22.6 in the root `package.json` `overrides` (advisory GHSA-7589-6fvf-x4pw in the `effect@3.20.0` that Prisma 7.10.1 pins). `npm audit` reports 0 vulnerabilities. Drop the override when moving to Prisma 7.11.0 or later; see `DECISIONS.md`.
 - TODO(operator): the clean-machine start time (REQ-38, 10 minutes) was not measured on any OS, and the Windows Pester cases were not run in this environment.
 - Local only: `APP_ENV=production` is refused; there is no production email provider.
 - Mock-pay pay page: if mock-pay is served from a URL other than `http://localhost:8081`, change `MOCKPAY_PUBLIC_URL` and `form-action` in `web/Caddyfile` and rebuild the web image (see `README.md` troubleshooting).
