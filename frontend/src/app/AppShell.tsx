@@ -23,6 +23,7 @@ export function AppShell() {
           ) : (
             <>
               <Link to="/purchases">My purchases</Link>
+              {user.role === 'admin' ? <Link to="/admin">Back office</Link> : null}
               <span>{user.displayName}</span>
               <DvButton variant="default" size="xs" loading={logout.isPending} onClick={() => logout.mutate()}>
                 Sign out

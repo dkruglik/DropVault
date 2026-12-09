@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Route, Routes } from 'react-router';
+import { Link, Outlet, Route, Routes } from 'react-router';
 import { RequireRole } from '../features/auth/components/RequireRole';
 import { AppShell } from './AppShell';
 
@@ -15,6 +15,11 @@ const CheckoutResultPage = lazy(() =>
 const PurchasesPage = lazy(() => import('../features/purchases/components/PurchasesPage').then((m) => ({ default: m.PurchasesPage })));
 const ReceiptPage = lazy(() => import('../features/purchases/components/ReceiptPage').then((m) => ({ default: m.ReceiptPage })));
 const ClaimGiftPage = lazy(() => import('../features/purchases/components/ClaimGiftPage').then((m) => ({ default: m.ClaimGiftPage })));
+
+const DropsPage = lazy(() => import('../features/backoffice/components/DropsPage').then((m) => ({ default: m.DropsPage })));
+const CreateDropForm = lazy(() => import('../features/backoffice/components/CreateDropForm').then((m) => ({ default: m.CreateDropForm })));
+const OrdersPage = lazy(() => import('../features/backoffice/components/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const OrderDetailPage = lazy(() => import('../features/backoffice/components/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })));
 
 function NotFoundPage() {
   return (
@@ -67,7 +72,25 @@ function accountRoutes() {
   );
 }
 
-/** Admin routes (it-11) are added under `<RequireRole role="admin">`. */
+/** Back office (it-11): the guard only hides screens; every `/api/admin/*` call is enforced by the server (REQ-31). */
+function adminRoutes() {
+  return (
+    <Route
+      path="admin"
+      element={
+        <RequireRole role="admin">
+          <Outlet />
+        </RequireRole>
+      }
+    >
+      <Route index element={<DropsPage />} />
+      <Route path="drops/new" element={<CreateDropForm />} />
+      <Route path="orders" element={<OrdersPage />} />
+      <Route path="orders/:id" element={<OrderDetailPage />} />
+    </Route>
+  );
+}
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<p role="status">Loading…</p>}>
@@ -93,6 +116,7 @@ export function AppRoutes() {
             }
           />
           {accountRoutes()}
+          {adminRoutes()}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

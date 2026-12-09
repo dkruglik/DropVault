@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { AuthApi } from '../features/auth/services/AuthApi';
+import { BackofficeApi } from '../features/backoffice/services/BackofficeApi';
 import { CheckoutApi } from '../features/checkout/services/CheckoutApi';
 import { CatalogApi } from '../features/catalog/services/CatalogApi';
 import { PurchasesApi } from '../features/purchases/services/PurchasesApi';
@@ -8,6 +9,7 @@ import type { ApiClient } from '../shared/lib/api-client';
 
 export interface Services {
   readonly auth: AuthApi;
+  readonly backoffice: BackofficeApi;
   readonly catalog: CatalogApi;
   readonly checkout: CheckoutApi;
   readonly offers: OfferApi;
@@ -17,6 +19,7 @@ export interface Services {
 export function createServices(client: ApiClient): Services {
   return {
     auth: new AuthApi(client),
+    backoffice: new BackofficeApi(client),
     catalog: new CatalogApi(client),
     checkout: new CheckoutApi(client),
     offers: new OfferApi(client),

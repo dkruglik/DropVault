@@ -13,6 +13,7 @@ const MESSAGES: Record<string, string> = {
   RECIPIENT_NOT_FOUND: 'No player has that handle.',
   RESERVATION_NOT_ACTIVE: 'This reservation is no longer active.',
   PROVIDER_UNAVAILABLE: 'The payment provider is unavailable. Try again in a moment.',
+  NOT_REFUNDABLE: 'This order cannot be refunded in its current state. Reload to see its latest status.',
   NETWORK: 'Could not reach the server. Check your connection and try again.',
   NOT_FOUND: 'We could not find that.',
   VALIDATION_FAILED: 'Please check what you entered and try again.',
