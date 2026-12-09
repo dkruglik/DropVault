@@ -1,0 +1,10 @@
+# Extends the default rules. The only allowlist entry is the mock-pay test
+# fixture: fake keys used by unit tests, never accepted outside tests.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "mock-pay unit-test fixture keys (fake values)"
+paths = ['''^mock-pay/src/testing\.ts$''']
+regexes = ['''test-[a-z-]+-0123456789''']
+condition = "AND"
