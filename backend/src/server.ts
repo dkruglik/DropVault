@@ -15,6 +15,7 @@ async function main(): Promise<void> {
       prisma,
       clock: new SystemClock(),
       holdMinutes: config.holdMinutes,
+      catalogCacheTtlMs: config.catalogCacheTtlMs,
       jobs: {
         sessionPurgeIntervalMs: config.sessionPurgeIntervalMs,
         sweeperIntervalMs: config.sweeperIntervalMs,

@@ -21,6 +21,8 @@ export interface AppDeps {
   readonly security: SecurityConfig;
   /** HOLD_MINUTES: how long a reservation holds its units (D4). */
   readonly holdMinutes: number;
+  /** CATALOG_CACHE_TTL_MS: catalog metadata cache TTL; omitted means the 30 s default (D7). */
+  readonly catalogCacheTtlMs?: number;
   /** Present in the server process only; tests tick jobs themselves. */
   readonly jobs?: {
     readonly sessionPurgeIntervalMs: number;

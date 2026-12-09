@@ -13,7 +13,7 @@ import { gamesRoute } from './presentation/http/routes/games.route.js';
 import { offerDetailRoute } from './presentation/http/routes/offer-detail.route.js';
 import { offersListRoute } from './presentation/http/routes/offers-list.route.js';
 
-/** D7: metadata cache of at most 200 keys with a 30 s TTL. */
+/** D7: metadata cache of at most 200 keys; the TTL defaults to 30 s and comes from CATALOG_CACHE_TTL_MS. */
 export const CATALOG_CACHE_TTL_MS = 30_000;
 export const CATALOG_CACHE_MAX_KEYS = 200;
 
@@ -21,6 +21,8 @@ export interface CatalogModuleOptions {
   readonly prisma: PrismaClient;
   readonly clock: Clock;
   readonly log: CatalogLogger;
+  /** Metadata cache TTL in ms; defaults to `CATALOG_CACHE_TTL_MS` (30 s). */
+  readonly cacheTtlMs?: number;
 }
 
 export interface CatalogModule {
@@ -31,10 +33,10 @@ export interface CatalogModule {
 }
 
 export function createCatalogModule(options: CatalogModuleOptions): CatalogModule {
-  const { prisma, clock, log } = options;
+  const { prisma, clock, log, cacheTtlMs = CATALOG_CACHE_TTL_MS } = options;
   const metadata = new PrismaOfferMetadataRepository(prisma);
   const stock = new PrismaOfferStockReader(prisma);
-  const cache = new TtlLruCache<readonly OfferMetadata[]>(clock, CATALOG_CACHE_TTL_MS, CATALOG_CACHE_MAX_KEYS);
+  const cache = new TtlLruCache<readonly OfferMetadata[]>(clock, cacheTtlMs, CATALOG_CACHE_MAX_KEYS);
   const listOffers = new ListOffersService(metadata, stock, cache, clock, log);
   const getOffer = new GetOfferService(metadata, stock, clock, log);
   const listGames = new ListGamesService(new PrismaGameRepository(prisma));
