@@ -118,6 +118,7 @@ export function defaultCommands(root = repoRoot) {
     cwd: path.join(root, pkg),
     env: extra,
   });
+  // MOCKPAY_PUBLIC_URL is read only by mock-pay (pay-page Origin check); the backend ignores it.
   const common = { APP_ENV: 'local', WEB_ORIGIN: 'http://localhost:5173', MOCKPAY_PUBLIC_URL: 'http://localhost:8081' };
   return [
     { name: 'backend', ...tsx('backend', { ...common, PORT: '8080', HOLD_MINUTES: process.env.HOLD_MINUTES ?? '7', EMAIL_PROVIDER: 'mailpit' }), healthUrl: 'http://localhost:8080/healthz' },

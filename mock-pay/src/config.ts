@@ -8,7 +8,7 @@ const SECRET_MIN_BYTES = 32;
 const origin = (fallback: string) =>
   z.url().refine((v) => URL.canParse(v) && new URL(v).origin === v, 'must be an origin without a path').default(fallback);
 
-const schema = z.object({
+export const mockPayEnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8081),
   WEB_ORIGIN: origin('http://localhost:5173'),
   MOCKPAY_PUBLIC_URL: origin('http://localhost:8081'),
@@ -38,7 +38,7 @@ export function loadMockPayConfig(
   env: Record<string, string | undefined> = process.env,
   readSecret: SecretReader = readSecretFile,
 ): MockPayConfig {
-  const result = schema.safeParse(env);
+  const result = mockPayEnvSchema.safeParse(env);
   const problems = result.success ? [] : result.error.issues.map((i) => i.path.join('.'));
   if (result.success && result.data.DEV_CONTROLS === 'true' && result.data.MOCKPAY_DEV_KEY_FILE === undefined) {
     problems.push('MOCKPAY_DEV_KEY_FILE');
