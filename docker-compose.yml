@@ -44,13 +44,14 @@ services:
       test: ["CMD", "pg_isready", "-U", "dropvault", "-d", "dropvault"]
 
   migrate:
-    # No-op until it-2 runs `db:migrate && db:seed` from the migrate stage.
+    # Applies the migrations, then the idempotent seed (SEED_ON_START, refused in production).
     build:
       context: .
       dockerfile: backend/Dockerfile
-    image: dropvault-backend:local
-    command: ["node", "-e", "process.exit(0)"]
+      target: migrate
+    image: dropvault-migrate:local
     environment:
+      SEED_ON_START: ${SEED_ON_START:-true}
       DATABASE_HOST: postgres
     volumes:
       - ./.secrets/migrate:/run/dv-secrets:ro,z
@@ -148,7 +149,8 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    image: dropvault-backend:local
+      target: test
+    image: dropvault-proof:local
     command: ["node", "-e", "process.exit(0)"]
     environment:
       DATABASE_HOST: postgres
