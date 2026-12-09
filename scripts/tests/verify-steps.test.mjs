@@ -101,10 +101,14 @@ describe('CI workflow comparison (.github/workflows/verify.yml)', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('runs the fast part on windows and macos', () => {
+  it('runs the fast part on windows and macos, plus the CI-only steps (Pester, PSScriptAnalyzer, bash 3.2 doctor)', () => {
+    const ciOnly = /Pester|ScriptAnalyzer|PackageProvider|dropvault\.sh/;
     for (const name of ['windows', 'macos']) {
-      expect(jobs[name].runs, name).toEqual(['npm ci', 'npm run verify-fast-part']);
+      expect(jobs[name].runs.filter((r) => !ciOnly.test(r)), name).toEqual(['npm ci', 'npm run verify-fast-part']);
     }
+    expect(jobs.windows.text).toContain('Pester -RequiredVersion 6.3.0');
+    expect(jobs.windows.text).toContain('PSScriptAnalyzer -RequiredVersion 1.25.0');
+    expect(jobs.macos.runs.some((r) => r.includes('/bin/bash scripts/dropvault.sh doctor --json'))).toBe(true);
   });
 });
 

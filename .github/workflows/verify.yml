@@ -35,6 +35,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify-fast-part
+      - run: Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser
+        shell: powershell
+      - run: Install-Module Pester -RequiredVersion 6.3.0 -Scope CurrentUser -Force -SkipPublisherCheck
+        shell: powershell
+      - run: Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
+        shell: pwsh
+      - run: Invoke-Pester -Path scripts/tests/doctor.ps1.Tests.ps1 -CI
+        shell: powershell
+      - run: Invoke-ScriptAnalyzer -Path scripts -Recurse -Settings scripts/PSScriptAnalyzerSettings.psd1 -EnableExit
+        shell: pwsh
 
   macos:
     runs-on: macos-latest
@@ -48,3 +58,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify-fast-part
+      - run: rc=0; /bin/bash scripts/dropvault.sh doctor --json > doctor.json || rc=$?; cat doctor.json; test "$rc" = 2 && grep -q '"id":"docker","status":"fail"' doctor.json
+      - run: /bin/bash scripts/dropvault.sh install-prereqs --dry-run
