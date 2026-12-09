@@ -4,6 +4,7 @@ import { frameworkErrors, registerErrorHandling } from './presentation/http/erro
 import { createLogger } from './presentation/http/errors/logger.js';
 import { healthzRoute } from './presentation/http/routes/healthz.route.js';
 import { registerAuthModule, type AppDeps } from './register-auth-module.js';
+import { registerBackofficeModule } from './register-backoffice-module.js';
 import { registerCatalogModule } from './register-catalog-module.js';
 import { registerInventoryModule } from './register-inventory-module.js';
 import { registerPaymentsModule } from './register-payments-module.js';
@@ -36,6 +37,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     const inventory = registerInventoryModule(app, options.deps);
     registerPaymentsModule(app, options.deps, inventory);
     registerPurchasesModule(app, options.deps);
+    registerBackofficeModule(app, options.deps);
   }
   return app;
 }
