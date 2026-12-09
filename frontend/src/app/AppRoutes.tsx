@@ -12,6 +12,10 @@ const CheckoutResultPage = lazy(() =>
   import('../features/checkout/components/CheckoutResultPage').then((m) => ({ default: m.CheckoutResultPage })),
 );
 
+const PurchasesPage = lazy(() => import('../features/purchases/components/PurchasesPage').then((m) => ({ default: m.PurchasesPage })));
+const ReceiptPage = lazy(() => import('../features/purchases/components/ReceiptPage').then((m) => ({ default: m.ReceiptPage })));
+const ClaimGiftPage = lazy(() => import('../features/purchases/components/ClaimGiftPage').then((m) => ({ default: m.ClaimGiftPage })));
+
 function NotFoundPage() {
   return (
     <section>
@@ -20,6 +24,46 @@ function NotFoundPage() {
         <Link to="/">Back to drops</Link>
       </p>
     </section>
+  );
+}
+
+/** Signed-in pages for purchases, receipts and gift claims. Called as a function: `<Routes>` needs `<Route>` children, not components. */
+function accountRoutes() {
+  return (
+    <>
+      <Route
+        path="purchases"
+        element={
+          <RequireRole>
+            <PurchasesPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="receipts/:id"
+        element={
+          <RequireRole>
+            <ReceiptPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="claim/:token"
+        element={
+          <RequireRole>
+            <ClaimGiftPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="claimed"
+        element={
+          <RequireRole>
+            <ClaimGiftPage />
+          </RequireRole>
+        }
+      />
+    </>
   );
 }
 
@@ -48,6 +92,7 @@ export function AppRoutes() {
               </RequireRole>
             }
           />
+          {accountRoutes()}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

@@ -22,6 +22,7 @@ export function AppShell() {
             <Link to="/login">Sign in</Link>
           ) : (
             <>
+              <Link to="/purchases">My purchases</Link>
               <span>{user.displayName}</span>
               <DvButton variant="default" size="xs" loading={logout.isPending} onClick={() => logout.mutate()}>
                 Sign out

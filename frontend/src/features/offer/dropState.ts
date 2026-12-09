@@ -14,7 +14,3 @@ export const STATE_LABEL: Record<DropStateName, string> = {
   sold_out: 'Sold out',
   ended: 'Ended',
 };
-
-export function formatPrice(minor: number, currency: string): string {
-  return new Intl.NumberFormat('en', { style: 'currency', currency }).format(minor / 100);
-}

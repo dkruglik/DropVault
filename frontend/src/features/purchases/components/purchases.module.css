@@ -1,0 +1,121 @@
+.page {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 48rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: 0.5rem;
+}
+
+.itemMain {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.itemMain p {
+  margin: 0.25rem 0 0;
+}
+
+.itemTitle {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--mantine-color-gray-7);
+  font-size: 0.875rem;
+}
+
+.gift {
+  font-weight: 600;
+}
+
+.receipt {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.qr {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  margin: 0;
+}
+
+.qr svg {
+  max-inline-size: 100%;
+  block-size: auto;
+  background: white;
+}
+
+.qr code {
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  inline-size: 100%;
+}
+
+.facts dt {
+  color: var(--mantine-color-gray-7);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dialog {
+  inline-size: min(28rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--mantine-color-gray-4);
+  border-radius: 0.75rem;
+}
+
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialog h1 {
+  margin-block-start: 0;
+  font-size: 1.25rem;
+}
+
+@media (width < 30rem) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+
+  .facts dd {
+    margin-block-end: 0.5rem;
+  }
+}

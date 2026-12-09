@@ -1,9 +1,9 @@
 import { Link, useParams } from 'react-router';
 import { describeError, errorReference } from '../../../shared/lib/error-messages';
-import { formatPrice } from '../../offer/dropState';
+import { formatPrice } from '../../../shared/lib/format';
 import { useOrder } from '../hooks/useOrder';
 import classes from '../../offer/components/offer.module.css';
-import { describeOrder } from './orderMessages';
+import { describeOrder } from '../../../shared/lib/orderMessages';
 
 /** Where the provider sends the player back to; only the signed webhook decides the outcome (REQ-20). */
 export function CheckoutResultPage() {

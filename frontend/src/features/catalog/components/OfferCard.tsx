@@ -2,7 +2,7 @@ import type { OfferDto } from '@dropvault/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Countdown, DvCard, StockMeter } from '../../../shared/ds';
-import { formatPrice } from '../../offer/dropState';
+import { formatPrice } from '../../../shared/lib/format';
 import { DropStateBadge } from '../../offer/components/DropStateBadge';
 import { OFFERS_KEY } from '../../../shared/lib/polling';
 import classes from './catalog.module.css';

@@ -34,7 +34,8 @@ export function useLogout(): UseMutationResult<void, Error, void> {
     mutationFn: () => auth.logout(),
     onSuccess: () => {
       // Drop everything owned by the old session, then record "signed out".
-      queryClient.removeQueries();
+      // Keep the session query itself: removing it would detach the observers that must now see "signed out".
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
       queryClient.setQueryData(SESSION_KEY, null);
     },
   });
