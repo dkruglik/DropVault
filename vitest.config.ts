@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const root = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -15,10 +16,11 @@ export default defineConfig({
         },
       },
       {
-        plugins: [],
+        plugins: [react()],
         test: {
           name: 'fe',
           environment: 'jsdom',
+          setupFiles: [root('./frontend/src/test/setup.ts')],
           include: ['frontend/src/**/*.test.{ts,tsx}'],
         },
       },
