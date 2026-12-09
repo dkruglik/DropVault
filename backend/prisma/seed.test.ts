@@ -1,13 +1,16 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadSeedConfig } from '../src/config/index.js';
 import { FakeClock } from '../src/shared/clock/index.js';
 import { PasswordHasher } from '../src/shared/crypto/password-hasher.js';
 import { createPrismaClient } from '../src/shared/db/prisma-client.js';
 import { GAMES, HANDLES } from './seed-data.js';
 import { runSeed } from './seed.js';
+
+// A seed run writes 150 offers and thousands of unit rows; a slow CI runner took just over 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const prisma = createPrismaClient();
 const hasher = new PasswordHasher();

@@ -6,6 +6,8 @@ import { AppRoutes } from '../../../app/AppRoutes';
 import { USER, fakeApi, renderApp } from '../../../test/fakeApi';
 import { ADMIN, dropsBody } from './backofficeFixtures';
 
+const LAZY_ROUTE_TIMEOUT_MS = 10_000;
+
 function LoginProbe() {
   const { state } = useLocation() as { state: { from?: string } | null };
   return <p>Login page, from {state?.from}</p>;
@@ -42,7 +44,8 @@ describe('RequireRole: the UI guard is a convenience, the server enforces (REQ-3
 
   it('shows an admin the drops page and the Back office link', async () => {
     renderApp(<AppRoutes />, fakeApi({ 'GET /api/auth/me': { body: { user: ADMIN } }, ...admin }), '/admin');
-    expect(await screen.findByRole('heading', { name: 'Drops' })).toBeTruthy();
+    // The admin page is a lazy chunk; on a busy CI runner loading it can exceed findBy's default 1 s.
+    expect(await screen.findByRole('heading', { name: 'Drops' }, { timeout: LAZY_ROUTE_TIMEOUT_MS })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back office' }).getAttribute('href')).toBe('/admin');
   });
 });
