@@ -1,0 +1,9 @@
+.vibe
+.cursor
+.scripts
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/verify-dropvault/
+docs/plans/reviews
+scripts
