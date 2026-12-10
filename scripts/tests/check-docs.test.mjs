@@ -201,3 +201,20 @@ describe('AI_LOG.md run entry', () => {
     expect(text).toMatch(/not measured/i);
   });
 });
+
+describe('README.md setup sections', () => {
+  it('puts the verify skill before the manual quick start and explains how to use it', () => {
+    expect(text.search(/^## Let Claude do it/m)).toBeLessThan(text.search(/^## Quick start/m));
+    const skill = section('Let Claude do it');
+    for (const needle of ['Claude Code', 'Docker mode', 'dev mode', 'urls', '.secrets/demo_password', 'proof']) {
+      expect(skill, needle).toContain(needle);
+    }
+  });
+
+  it('keeps the plain compose alternative free of claims about the script', () => {
+    const quick = section('Quick start');
+    const plain = quick.slice(quick.indexOf('### The plain alternative'));
+    expect(plain).toContain('docker compose up -d --wait');
+    expect(plain).not.toMatch(/`up` checks the prerequisites/);
+  });
+});
