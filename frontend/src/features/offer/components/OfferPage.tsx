@@ -72,11 +72,7 @@ export function OfferPage() {
   const { offer, serverNow } = offerQuery.data;
   const stock = stockQuery.data;
   const state = displayState(offer, stock);
-  const counters = stock ?? {
-    available: offer.remaining,
-    reserved: 0,
-    sold: offer.totalUnits - offer.remaining,
-  };
+  const counters = stock ?? { available: offer.remaining, reserved: 0, sold: offer.totalUnits - offer.remaining };
   const open = state === 'live' && !offer.paused;
   const clock = stock?.serverNow ?? serverNow;
   const receivedAt = stock === undefined ? offerQuery.dataUpdatedAt : stockQuery.dataUpdatedAt;
@@ -103,6 +99,7 @@ export function OfferPage() {
               onSuccess: (result) => void navigate(`/reservations/${result.reservationId}`),
             })
           }
+          onInvalid={() => reserve.reset()}
         />
       )}
     </article>

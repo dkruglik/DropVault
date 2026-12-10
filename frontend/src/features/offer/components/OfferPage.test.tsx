@@ -130,3 +130,95 @@ describe('OfferPage numbered', () => {
     expect(api.callsTo('POST /api/reservations')[0]?.body).toEqual({ offerId: OFFER_ID, quantity: 1 });
   });
 });
+
+describe('OfferPage quantity errors over time', () => {
+  it('rewrites "at most N" when fresh stock lowers the maximum', async () => {
+    let available = 4;
+    const api = routes({ perPlayerLimit: 5 }, { [`GET /api/offers/${OFFER_ID}/stock`]: () => ({ body: stockBody(available, NOW) }) });
+    const view = renderOffer(api);
+    const user = userEvent.setup();
+    const quantity = await screen.findByLabelText('Quantity');
+    await user.clear(quantity);
+    await user.type(quantity, '5');
+    await user.click(screen.getByRole('button', { name: 'Reserve' }));
+    expect(await screen.findByText('You can reserve at most 4 here.')).toBeTruthy();
+    available = 2;
+    await view.queryClient.invalidateQueries();
+    expect(await screen.findByText('You can reserve at most 2 here.')).toBeTruthy();
+  });
+
+  it('clears an earlier server error when the local check refuses the quantity', async () => {
+    const user = userEvent.setup();
+    const soldOut = { status: 409, body: { error: { code: 'SOLD_OUT', message: 'x' } } };
+    renderOffer(routes({ perPlayerLimit: 1 }, { 'POST /api/reservations': soldOut }));
+    await user.click(await screen.findByRole('button', { name: 'Reserve' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Not enough stock');
+    const quantity = screen.getByLabelText('Quantity');
+    await user.clear(quantity);
+    await user.type(quantity, '3');
+    await user.click(screen.getByRole('button', { name: 'Reserve' }));
+    expect(await screen.findByText('You can reserve at most 1 here.')).toBeTruthy();
+    expect(screen.queryByText(/Not enough stock/)).toBeNull();
+  });
+
+  it('reserves picked serials even after the quantity field was cleared', async () => {
+    const user = userEvent.setup();
+    const units = { offerId: OFFER_ID, serverNow: NOW, units: [{ serial: 1, status: 'free', mine: false }] };
+    const api = routes({ stockType: 'numbered', totalUnits: 3 }, { [`GET /api/offers/${OFFER_ID}/units`]: { body: units } });
+    renderOffer(api);
+    await user.clear(await screen.findByLabelText('Or any available: quantity'));
+    await user.click(screen.getByRole('gridcell', { name: 'Serial 1, free' }));
+    await user.click(screen.getByRole('button', { name: 'Reserve' }));
+    await screen.findByText('On reservation page');
+    expect(api.callsTo('POST /api/reservations')[0]?.body).toEqual({ offerId: OFFER_ID, quantity: 1, serials: [1] });
+  });
+});
+
+describe('OfferPage quantity over the limit', () => {
+  const units = { offerId: OFFER_ID, serverNow: NOW, units: [{ serial: 1, status: 'free', mine: false }] };
+
+  async function typeQuantity(label: string, value: string): Promise<HTMLElement> {
+    const user = userEvent.setup();
+    const quantity = await screen.findByLabelText(label);
+    await user.clear(quantity);
+    await user.type(quantity, value);
+    return quantity;
+  }
+
+  it('shows an error and does not reserve fewer than asked', async () => {
+    const api = routes({ perPlayerLimit: 1 });
+    renderOffer(api);
+    const quantity = await typeQuantity('Quantity', '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Reserve' }));
+    expect(await screen.findByText('You can reserve at most 1 here.')).toBeTruthy();
+    expect(quantity.getAttribute('aria-invalid')).toBe('true');
+    expect(api.callsTo('POST /api/reservations')).toHaveLength(0);
+  });
+
+  it('asks for a quantity when the field is empty', async () => {
+    const user = userEvent.setup();
+    const api = routes();
+    renderOffer(api);
+    await user.clear(await screen.findByLabelText('Quantity'));
+    await user.click(screen.getByRole('button', { name: 'Reserve' }));
+    expect(await screen.findByText('Enter a quantity of at least 1.')).toBeTruthy();
+    expect(api.callsTo('POST /api/reservations')).toHaveLength(0);
+  });
+
+  it('refuses "any available" too, and reserves once the quantity is corrected', async () => {
+    const api = routes(
+      { stockType: 'numbered', totalUnits: 3, perPlayerLimit: 1 },
+      { [`GET /api/offers/${OFFER_ID}/units`]: { body: units } },
+    );
+    renderOffer(api);
+    await typeQuantity('Or any available: quantity', '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Reserve any available' }));
+    expect(await screen.findByText('You can reserve at most 1 here.')).toBeTruthy();
+    expect(api.callsTo('POST /api/reservations')).toHaveLength(0);
+    await typeQuantity('Or any available: quantity', '1');
+    expect(screen.queryByText('You can reserve at most 1 here.')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Reserve any available' }));
+    await screen.findByText('On reservation page');
+    expect(api.callsTo('POST /api/reservations')[0]?.body).toEqual({ offerId: OFFER_ID, quantity: 1 });
+  });
+});
