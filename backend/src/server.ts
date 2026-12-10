@@ -35,6 +35,7 @@ async function main(): Promise<void> {
         secureCookies: config.appEnv === 'production',
         sessionTtlHours: config.sessionTtlHours,
         csrfRateLimitPerMin: config.csrfRateLimitPerMin,
+        offersRateLimitPerMin: config.offersRateLimitPerMin,
       },
     },
   });

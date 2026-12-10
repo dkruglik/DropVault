@@ -13,6 +13,7 @@ export const TEST_SECURITY: SecurityConfig = {
   secureCookies: false,
   sessionTtlHours: 12,
   csrfRateLimitPerMin: 300,
+  offersRateLimitPerMin: 300,
 };
 
 /** The real app over the test database; each call has fresh rate-limit counters. */
@@ -22,6 +23,8 @@ export function buildTestApp(
     security?: Partial<SecurityConfig>;
     clock?: Clock;
     holdMinutes?: number;
+    /** As in compose behind Caddy: `request.ip` comes from X-Forwarded-For. */
+    trustProxy?: boolean;
     /** Mounts the payments module with these dependencies. */
     payments?: PaymentsDeps;
     /** Creates the scheduler (not started) so tests can `tick` and `kick` jobs. */
@@ -36,6 +39,7 @@ export function buildTestApp(
   return buildApp({
     logLevel: options.logLevel ?? 'silent',
     ...(options.logStream === undefined ? {} : { logStream: options.logStream }),
+    ...(options.trustProxy === undefined ? {} : { trustProxy: options.trustProxy }),
     deps: {
       prisma,
       clock: options.clock ?? new SystemClock(),

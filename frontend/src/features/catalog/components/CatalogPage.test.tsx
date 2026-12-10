@@ -1,4 +1,6 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MAX_SEARCH_LENGTH } from '@dropvault/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, OFFER_ID, offerBody, renderApp, stockBody } from '../../../test/fakeApi';
 import { CatalogPage } from './CatalogPage';
@@ -53,21 +55,42 @@ describe('CatalogPage', () => {
   });
 });
 
+describe('CatalogPage search box', () => {
+  it('keeps the space between two words and sends one request for the phrase, not one per keystroke', async () => {
+    const api = catalog([offerBody()]);
+    renderApp(<CatalogPage />, api, '/');
+    const input = (await screen.findByRole('searchbox', { name: 'Search' })) as HTMLInputElement;
+    await userEvent.type(input, 'gold pack');
+    expect(input.value).toBe('gold pack');
+    const searches = (): string[] =>
+      api.callsTo('GET /api/offers').map((c) => new URLSearchParams(c.search).get('q')).filter((q): q is string => q !== null);
+    await waitFor(() => expect(searches()).toContain('gold pack'));
+    expect(searches()).toEqual(['gold pack']);
+  });
+
+  it('caps the search box at the length the API accepts', async () => {
+    renderApp(<CatalogPage />, catalog([]), '/');
+    const input = await screen.findByRole('searchbox', { name: 'Search' });
+    expect(input.getAttribute('maxlength')).toBe(String(MAX_SEARCH_LENGTH));
+  });
+});
+
 function setVisibility(state: 'visible' | 'hidden'): void {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
   document.dispatchEvent(new Event('visibilitychange'));
 }
+
+const tick = (ms: number): Promise<void> =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await vi.advanceTimersByTimeAsync(20);
+  });
 
 describe('CatalogPage polling', () => {
   afterEach(() => {
     setVisibility('visible');
     vi.useRealTimers();
   });
-  const tick = (ms: number): Promise<void> =>
-    act(async () => {
-      await vi.advanceTimersByTimeAsync(ms);
-      await vi.advanceTimersByTimeAsync(20);
-    });
 
   it('makes one list request per 2 s, pauses while hidden and stops on unmount', async () => {
     vi.useFakeTimers();
@@ -86,5 +109,45 @@ describe('CatalogPage polling', () => {
     view.unmount();
     await tick(10_000);
     expect(api.callsTo('GET /api/offers')).toHaveLength(3);
+  });
+
+});
+
+describe('CatalogPage rate-limited', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const limited = { status: 429, body: { error: { code: 'RATE_LIMITED', message: 'x' } } };
+  const list = { items: [offerBody()], total: 1, page: 1, pageSize: 20, serverNow: NOW };
+
+  it('keeps the cards while a poll is rate-limited, then clears the notice when polling recovers', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const api = fakeApi({
+      'GET /api/games': { body: { games: [] } },
+      'GET /api/offers': () => {
+        calls += 1;
+        return calls === 2 ? limited : { body: list };
+      },
+    });
+    renderApp(<CatalogPage />, api, '/');
+    await tick(0);
+    await tick(2000);
+    expect(screen.getByRole('alert').textContent).toContain('Live updates are paused for a moment');
+    expect(screen.getByRole('heading', { name: 'Gold Pack' })).toBeTruthy();
+    await tick(2000);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Gold Pack' })).toBeTruthy();
+  });
+
+  it('says the search was refused, not that updates are paused, when a new search is rate-limited', async () => {
+    vi.useFakeTimers();
+    const api = fakeApi({
+      'GET /api/games': { body: { games: [] } },
+      'GET /api/offers': ({ url }) => (url.searchParams.has('q') ? limited : { body: list }),
+    });
+    renderApp(<CatalogPage />, api, '/?q=gold');
+    await tick(0);
+    expect(screen.getByRole('alert').textContent).toContain('Too many searches in a short time');
   });
 });

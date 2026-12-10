@@ -35,10 +35,16 @@ const instant = z.preprocess(
   z.iso.datetime({ offset: true }).transform((s) => new Date(s)).optional(),
 );
 
+/**
+ * Control characters never belong inside a title search, and PostgreSQL rejects NUL in text (it would be a 500).
+ * Checked after `.trim()`, so leading or trailing whitespace such as a tab or newline is removed, not refused.
+ */
+const NO_CONTROL_CHARS = /^\P{Cc}*$/u;
+
 /** GET /api/offers query (REQ-3). Bounds follow §3.10: page size ≤ 100, search ≤ 100 chars. */
 const OffersQueryObject = z
   .object({
-    q: z.preprocess(blankToUndefined, z.string().trim().max(MAX_SEARCH_LENGTH).optional()),
+    q: z.preprocess(blankToUndefined, z.string().trim().max(MAX_SEARCH_LENGTH).regex(NO_CONTROL_CHARS).optional()),
     gameIds: gameIdsParam,
     category: z.preprocess(blankToUndefined, OfferCategorySchema.optional()),
     priceMin: price,

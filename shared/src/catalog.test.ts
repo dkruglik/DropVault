@@ -17,6 +17,18 @@ describe('OffersQuerySchema', () => {
     expect(OffersQuerySchema.parse({ 'gameIds[]': '3' }).gameIds).toEqual([3]);
   });
 
+  it('rejects control characters inside q, which the database cannot store, and keeps spaces', () => {
+    for (const c of ['\u0000', '\u0007', '\t', '\u007f', '\u0085']) {
+      expect(OffersQuerySchema.safeParse({ q: `a${c}b` }).success).toBe(false);
+    }
+    expect(OffersQuerySchema.parse({ q: ' gold pack ' }).q).toBe('gold pack');
+  });
+
+  it('trims leading and trailing whitespace, a tab or newline included, before checking for control characters', () => {
+    expect(OffersQuerySchema.parse({ q: 'gold\n' }).q).toBe('gold');
+    expect(OffersQuerySchema.parse({ q: '\tgold' }).q).toBe('gold');
+  });
+
   it('rejects unknown keys so a typo cannot return an unfiltered catalog', () => {
     expect(OffersQuerySchema.safeParse({ gameId: '1' }).success).toBe(false);
   });

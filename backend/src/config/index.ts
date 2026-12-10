@@ -93,6 +93,7 @@ export interface AppConfig extends DbConfig {
   readonly emailOutboxIntervalMs: number;
   readonly sessionPurgeIntervalMs: number;
   readonly csrfRateLimitPerMin: number;
+  readonly offersRateLimitPerMin: number;
   readonly refundLeaseMs: number;
   readonly catalogCacheTtlMs: number;
   readonly giftClaimTtlHours: number;
@@ -128,6 +129,7 @@ export function loadAppConfig(env: Env = process.env): AppConfig {
     emailOutboxIntervalMs: e.EMAIL_OUTBOX_INTERVAL_MS,
     sessionPurgeIntervalMs: e.SESSION_PURGE_INTERVAL_MS,
     csrfRateLimitPerMin: e.CSRF_RATE_LIMIT_PER_MIN,
+    offersRateLimitPerMin: e.OFFERS_RATE_LIMIT_PER_MIN,
     refundLeaseMs: e.REFUND_LEASE_MS,
     catalogCacheTtlMs: e.CATALOG_CACHE_TTL_MS,
     giftClaimTtlHours: e.GIFT_CLAIM_TTL_HOURS,

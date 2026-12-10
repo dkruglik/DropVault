@@ -189,6 +189,14 @@ describe('loadAppConfig validation', () => {
     expect(loadAppConfig(envWith([...APP], { CATALOG_CACHE_TTL_MS: '1000' })).catalogCacheTtlMs).toBe(1000);
   });
 
+  it('takes OFFERS_RATE_LIMIT_PER_MIN from the environment, 300 by default, and rejects values outside 1-10000', () => {
+    expect(loadAppConfig(envWith([...APP])).offersRateLimitPerMin).toBe(300);
+    expect(loadAppConfig(envWith([...APP], { OFFERS_RATE_LIMIT_PER_MIN: '50' })).offersRateLimitPerMin).toBe(50);
+    for (const bad of ['0', '10001', 'abc', '1.5']) {
+      expect(() => loadAppConfig(envWith([...APP], { OFFERS_RATE_LIMIT_PER_MIN: bad }))).toThrow(/OFFERS_RATE_LIMIT_PER_MIN/);
+    }
+  });
+
   it('rejects an unknown EMAIL_PROVIDER, bad TRUST_PROXY and bad URLs', () => {
     expect(() => loadAppConfig(envWith([...APP], { EMAIL_PROVIDER: 'console' }))).toThrow(/EMAIL_PROVIDER/);
     expect(() => loadAppConfig(envWith([...APP], { TRUST_PROXY: 'maybe' }))).toThrow(/TRUST_PROXY/);

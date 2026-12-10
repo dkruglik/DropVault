@@ -5,6 +5,7 @@ const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
 const port = z.coerce.number().int().min(1).max(65535);
 const url = z.url();
 const posInt = z.coerce.number().int().min(1);
+const perMinuteLimit = z.coerce.number().int().min(1).max(10000);
 
 export const SECRET_MIN_BYTES = 32;
 export const DEMO_PASSWORD_MIN_BYTES = 16;
@@ -43,7 +44,8 @@ export const appPart = {
   REFUND_RETRY_INTERVAL_MS: posInt.default(5000),
   EMAIL_OUTBOX_INTERVAL_MS: posInt.default(5000),
   SESSION_PURGE_INTERVAL_MS: posInt.default(3600000),
-  CSRF_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(10000).default(300),
+  CSRF_RATE_LIMIT_PER_MIN: perMinuteLimit.default(300),
+  OFFERS_RATE_LIMIT_PER_MIN: perMinuteLimit.default(300),
   REFUND_LEASE_MS: z.coerce.number().int().gt(PROVIDER_TIMEOUT_MS).default(30000),
   CATALOG_CACHE_TTL_MS: z.coerce.number().int().min(0).default(30000),
   GIFT_CLAIM_TTL_HOURS: posInt.default(72),

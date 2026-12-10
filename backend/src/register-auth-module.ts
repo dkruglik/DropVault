@@ -13,6 +13,7 @@ export interface SecurityConfig {
   readonly secureCookies: boolean;
   readonly sessionTtlHours: number;
   readonly csrfRateLimitPerMin: number;
+  readonly offersRateLimitPerMin: number;
 }
 
 export interface AppDeps {

@@ -1,4 +1,4 @@
-import { DROP_STATES, OFFER_CATEGORIES, OFFER_SORTS, type Game } from '@dropvault/shared';
+import { DROP_STATES, MAX_SEARCH_LENGTH, OFFER_CATEGORIES, OFFER_SORTS, type Game } from '@dropvault/shared';
 import { useState } from 'react';
 import { DateTimeRangeFilter, DvButton, DvMultiSelect, DvRangeSlider, DvSelect, DvTextInput } from '../../../shared/ds';
 import { STATE_LABEL } from '../../offer/dropState';
@@ -89,6 +89,7 @@ export function CatalogFilters({ games, value, onChange }: CatalogFiltersProps) 
           type="search"
           name="q"
           value={value.q}
+          maxLength={MAX_SEARCH_LENGTH}
           autoComplete="off"
           enterKeyHint="search"
           onChange={(e) => set({ q: e.currentTarget.value })}

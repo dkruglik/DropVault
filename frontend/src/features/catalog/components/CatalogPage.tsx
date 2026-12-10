@@ -1,8 +1,10 @@
 import type { OffersResponse } from '@dropvault/shared';
+import { useDebouncedValue } from '@mantine/hooks';
 import { useSearchParams } from 'react-router';
 import { DvButton } from '../../../shared/ds';
+import { ApiError } from '../../../shared/lib/api-client';
 import { describeError, errorReference } from '../../../shared/lib/error-messages';
-import { parseFilters, toSearchParams, type CatalogFilterState } from '../catalogParams';
+import { parseFilters, toApiSearch, toSearchParams, type CatalogFilterState } from '../catalogParams';
 import { useGames, useOffers } from '../hooks/useCatalog';
 import { CatalogFilters } from './CatalogFilters';
 import { OfferCard } from './OfferCard';
@@ -40,10 +42,26 @@ function Results({ data, receivedAt, page, onPage }: ResultsProps) {
   );
 }
 
+/** The search text reaches the API once typing pauses: each keystroke would cost a rate-limited, uncached request. */
+const SEARCH_DEBOUNCE_MS = 300;
+
+/**
+ * A 429 here is a per-IP limit, not a login lockout, so the login wording would mislead. With the current results on
+ * screen only their refresh is paused; on a new search or filter there are no results for it yet, which an empty or
+ * stale list must not suggest.
+ */
+function describeCatalogError(error: unknown, showingCurrentResults: boolean): string {
+  if (!(error instanceof ApiError && error.code === 'RATE_LIMITED')) return describeError(error);
+  return showingCurrentResults
+    ? 'Live updates are paused for a moment and resume on their own.'
+    : 'Too many searches in a short time. Wait a moment and try again.';
+}
+
 export function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const filters = parseFilters(params);
-  const search = toSearchParams(filters).toString();
+  const [debouncedQ] = useDebouncedValue(filters.q, SEARCH_DEBOUNCE_MS);
+  const search = toApiSearch({ ...filters, q: debouncedQ });
   const games = useGames();
   const offers = useOffers(search);
   const update = (next: CatalogFilterState): void => setParams(toSearchParams(next), { replace: true });
@@ -56,7 +74,7 @@ export function CatalogPage() {
         <h1 id="catalog-heading">Drops</h1>
         {offers.isError ? (
           <p role="alert">
-            {describeError(offers.error)} {errorReference(offers.error)}
+            {describeCatalogError(offers.error, data !== undefined && !offers.isPlaceholderData)} {errorReference(offers.error)}
           </p>
         ) : null}
         {data === undefined ? (

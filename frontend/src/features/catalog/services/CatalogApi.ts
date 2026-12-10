@@ -8,7 +8,7 @@ export class CatalogApi {
     return this.client.get('/api/games', GamesResponseSchema);
   }
 
-  /** `search` is the already-normalised query string from `toSearchParams`. */
+  /** `search` is the already-normalised query string from `toApiSearch`. */
   offers(search: string): Promise<OffersResponse> {
     return this.client.get(`/api/offers${search === '' ? '' : `?${search}`}`, OffersResponseSchema);
   }

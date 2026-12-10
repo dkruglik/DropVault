@@ -23,6 +23,8 @@ export interface CatalogModuleOptions {
   readonly log: CatalogLogger;
   /** Metadata cache TTL in ms; defaults to `CATALOG_CACHE_TTL_MS` (30 s). */
   readonly cacheTtlMs?: number;
+  /** OFFERS_RATE_LIMIT_PER_MIN: GET /api/offers requests per minute per IP. */
+  readonly offersRateLimitPerMin: number;
 }
 
 export interface CatalogModule {
@@ -33,7 +35,7 @@ export interface CatalogModule {
 }
 
 export function createCatalogModule(options: CatalogModuleOptions): CatalogModule {
-  const { prisma, clock, log, cacheTtlMs = CATALOG_CACHE_TTL_MS } = options;
+  const { prisma, clock, log, cacheTtlMs = CATALOG_CACHE_TTL_MS, offersRateLimitPerMin } = options;
   const metadata = new PrismaOfferMetadataRepository(prisma);
   const stock = new PrismaOfferStockReader(prisma);
   const cache = new TtlLruCache<readonly OfferMetadata[]>(clock, cacheTtlMs, CATALOG_CACHE_MAX_KEYS);
@@ -43,7 +45,7 @@ export function createCatalogModule(options: CatalogModuleOptions): CatalogModul
   return {
     routes: async (app) => {
       await app.register(gamesRoute, { service: listGames });
-      await app.register(offersListRoute, { service: listOffers });
+      await app.register(offersListRoute, { service: listOffers, rateLimitPerMin: offersRateLimitPerMin });
       await app.register(offerDetailRoute, { service: getOffer });
     },
     invalidateCatalogCache: () => cache.clear(),

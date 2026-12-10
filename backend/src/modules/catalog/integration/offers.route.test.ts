@@ -1,5 +1,5 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { OfferResponseSchema, OffersResponseSchema } from '@dropvault/shared';
+import { ApiErrorSchema, OfferResponseSchema, OffersResponseSchema } from '@dropvault/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cleanupFixture } from '../../../../tests/helpers/db-cleanup.js';
 import { createFixture, createOfferWithStock, setStockCounts, T0, type Fixture } from '../../../../tests/helpers/fixtures.js';
@@ -88,6 +88,7 @@ describe('GET /api/offers paging and validation', () => {
     ['pageSize over 100', { pageSize: '101' }, 'pageSize'],
     ['unknown sort', { sort: 'stock_desc' }, 'sort'],
     ['search over 100 chars', { q: 'x'.repeat(101) }, 'q'],
+    ['search with a NUL byte', { q: 'a\u0000b' }, 'q'],
   ])('rejects %s with 400 VALIDATION_FAILED and no values echoed', async (_n, query, field) => {
     const res = await list(query);
     expect(res.statusCode).toBe(400);
@@ -95,6 +96,42 @@ describe('GET /api/offers paging and validation', () => {
     expect(error.code).toBe('VALIDATION_FAILED');
     expect(error.fields).toContain(field);
     expect(res.body).not.toContain('xxxxxxxx');
+  });
+});
+
+describe('GET /api/offers rate limit', () => {
+  async function statuses(times: number, send: () => Promise<LightMyRequestResponse>): Promise<number[]> {
+    const out: number[] = [];
+    for (let i = 0; i < times; i += 1) out.push((await send()).statusCode);
+    return out;
+  }
+
+  it('answers 429 RATE_LIMITED past OFFERS_RATE_LIMIT_PER_MIN per IP (5 here); another IP and the other catalog routes are not affected', async () => {
+    const limited = buildTestApp(prisma, { clock: new FakeClock(T0), security: { offersRateLimitPerMin: 5 } });
+    const from = (url: string, ip = '203.0.113.7'): Promise<LightMyRequestResponse> => limited.inject({ url, remoteAddress: ip });
+    try {
+      expect(await statuses(6, () => from('/api/offers'))).toEqual([200, 200, 200, 200, 200, 429]);
+      const blocked = await from('/api/offers');
+      expect(ApiErrorSchema.parse(blocked.json()).error.code).toBe('RATE_LIMITED');
+      expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+      expect((await from('/api/offers', '203.0.113.8')).statusCode).toBe(200);
+      expect((await from(`/api/offers/${firstId}`)).statusCode).toBe(200);
+      expect((await from('/api/games')).statusCode).toBe(200);
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('keys the limit on the forwarded client IP behind the proxy, not on the proxy address', async () => {
+    const proxied = buildTestApp(prisma, { clock: new FakeClock(T0), trustProxy: true, security: { offersRateLimitPerMin: 2 } });
+    const from = (client: string): Promise<LightMyRequestResponse> =>
+      proxied.inject({ url: '/api/offers', remoteAddress: '172.18.0.5', headers: { 'x-forwarded-for': client } });
+    try {
+      expect(await statuses(3, () => from('198.51.100.1'))).toEqual([200, 200, 429]);
+      expect((await from('198.51.100.2')).statusCode).toBe(200);
+    } finally {
+      await proxied.close();
+    }
   });
 });
 

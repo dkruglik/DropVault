@@ -377,6 +377,7 @@ Everything goes through `backend/src/config/` (zod, fail-fast), split into subse
 | `HOLD_MINUTES` | `7` (1–30); compose passes `${HOLD_MINUTES:-7}` | no |
 | `SWEEPER_INTERVAL_MS` / `REFUND_RETRY_INTERVAL_MS` / `EMAIL_OUTBOX_INTERVAL_MS` / `SESSION_PURGE_INTERVAL_MS` | `5000` / `5000` / `5000` / `3600000` | no |
 | `CSRF_RATE_LIMIT_PER_MIN` | `300` (1–10000) | no |
+| `OFFERS_RATE_LIMIT_PER_MIN` | `300` (1–10000) | no |
 | `REFUND_LEASE_MS` | `30000` (must exceed the 5 s provider timeout) | no |
 | `CATALOG_CACHE_TTL_MS` | `30000` | no |
 | `GIFT_CLAIM_TTL_HOURS` | `72` | no |
@@ -413,7 +414,7 @@ JSON bodies; every route validates its params, query and body with zod through o
 | `POST /api/auth/login` | — | yes | 10/min per IP+handle | F9; generic `401 INVALID_CREDENTIALS` |
 | `POST /api/auth/logout`, `POST /api/auth/logout-all` | requireAuth | yes | 30/min per session | rule 41 revoke one/all |
 | `GET /api/auth/me` | requireAuth | — | — | frontend auth source of truth |
-| `GET /api/games`, `GET /api/offers`, `GET /api/offers/:id` | — | — | — | `q, gameIds[], category, priceMin, priceMax, state, opensFrom, opensTo, page, pageSize, sort`; metadata cached, stock fresh |
+| `GET /api/games`, `GET /api/offers`, `GET /api/offers/:id` | — | — | `GET /api/offers` only: `OFFERS_RATE_LIMIT_PER_MIN` per IP (default 300; DECISIONS.md, "Rate limit on the catalog list") | `q, gameIds[], category, priceMin, priceMax, state, opensFrom, opensTo, page, pageSize, sort`; metadata cached, stock fresh |
 | `GET /api/offers/:id/stock`, `GET /api/offers/:id/units` | optional session | — | — | `no-store`; `serverNow`; units carry a `mine` flag |
 | `POST /api/reservations` | requireAuth | yes | — (production: per-player token bucket, see DECISIONS) | F1 |
 | `GET /api/reservations/:id`, `DELETE /api/reservations/:id` | owner | yes (DELETE) | — | F2 |

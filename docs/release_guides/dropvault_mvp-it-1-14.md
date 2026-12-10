@@ -52,6 +52,7 @@ All values below are for the local stack: the backend, mock-pay and compose sett
 | `EMAIL_OUTBOX_INTERVAL_MS` | `5000` | built-in default | no | gift email job |
 | `SESSION_PURGE_INTERVAL_MS` | `3600000` | built-in default | no | |
 | `CSRF_RATE_LIMIT_PER_MIN` | `300` | built-in default | no (1 to 10000) | |
+| `OFFERS_RATE_LIMIT_PER_MIN` | `300` | built-in default | no (1 to 10000) | `GET /api/offers` per IP; 429 above it. Compose does not pass it to the backend yet (nor `CSRF_RATE_LIMIT_PER_MIN`), so only the default applies there |
 | `REFUND_LEASE_MS` | `30000` | built-in default | no (must exceed 5000) | |
 | `CATALOG_CACHE_TTL_MS` | `30000` | built-in default | no | |
 | `GIFT_CLAIM_TTL_HOURS` | `72` | built-in default | no | |

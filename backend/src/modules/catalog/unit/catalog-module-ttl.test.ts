@@ -13,7 +13,9 @@ async function setup(cacheTtlMs: number | undefined) {
   const clock = new FakeClock(T0);
   const app = Fastify({ logger: false });
   registerErrorHandling(app);
-  const catalog = createCatalogModule({ prisma, clock, log: app.log, ...(cacheTtlMs === undefined ? {} : { cacheTtlMs }) });
+  const catalog = createCatalogModule({
+    prisma, clock, log: app.log, offersRateLimitPerMin: 300, ...(cacheTtlMs === undefined ? {} : { cacheTtlMs }),
+  });
   await app.register(catalog.routes);
   await app.ready();
   const list = (): Promise<unknown> => app.inject({ url: '/api/offers' });
