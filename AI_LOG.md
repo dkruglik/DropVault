@@ -51,3 +51,9 @@ Outcome: the macOS job was re-run; GitHub assigned no runner again.
 Prompt: Use another macOS runner image and proceed with other points
 
 Outcome: the macOS job runs on `macos-15-intel`, pinned by a workflow test.
+
+Prompt: what's left before local tests?
+
+Prompt: fix it and update Readme with how to use skill instead of running manually scripts
+
+Outcome: README now leads with "Let Claude do it" (`/verify-dropvault`: what you need, each step, what it never does, follow-up requests), then the manual quick start; the misplaced sentence about `up` moved out of the plain compose alternative. Two README tests in `scripts/tests/check-docs.test.mjs` pin both.

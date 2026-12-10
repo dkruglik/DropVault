@@ -10,9 +10,33 @@ DropVault is a limited-drop store. A publisher opens a drop with a fixed number 
 
 The decisions and their trade-offs are in `DECISIONS.md`. AI evidence is in `CLAUDE.md`, `AI_LOG.md` and the AI workflow section of `DECISIONS.md`.
 
+## Let Claude do it
+
+The easiest way to run DropVault is to let Claude Code drive the setup scripts for you. The skill `/verify-dropvault` (`.claude/skills/verify-dropvault/SKILL.md`) is part of this repository, so there is nothing to install beyond Claude Code itself.
+
+**You need:** Git, to clone the repository, and Claude Code. Docker can be missing: the skill finds it and offers to install it.
+
+1. `git clone <repository-url> DropVault` and `cd DropVault`.
+2. Start Claude Code in that folder.
+3. Type `/verify-dropvault` (or ask "set up and verify DropVault").
+
+**What it does, step by step:**
+
+- **Detects your OS** and uses `scripts\dropvault.ps1` on Windows or `scripts/dropvault.sh` on macOS and Linux.
+- **Asks the mode:** Docker mode (the default: everything runs in containers) or dev mode (backend, mock-pay and Vite run on your machine; needs Node.js 24).
+- **Checks the prerequisites** (`doctor`). For each missing item it shows the install command and runs it only after you say yes. A busy port is reported with the program holding it; for PostgreSQL it can suggest a free `DV_PG_PORT`. When an install needs a reboot, a re-login or an administrator shell, it stops and tells you exactly what to run.
+- **Starts the stack** (`up`) and waits until every service is healthy. In dev mode it does not run the long-running `dev` command itself: it shows the command, you run it in your own terminal, and it checks the services once you say it is ready.
+- **Prints the URLs and the test logins** (`urls`). It does not print the demo password, because its shell is not a terminal: run `bash scripts/dropvault.sh urls` (Windows: `powershell -ExecutionPolicy Bypass -File scripts\dropvault.ps1 urls`) in your own terminal, or open `.secrets/demo_password`.
+- **Runs the four proof tests** (`proof`, Docker mode only) and shows a pass/fail table with the stock numbers (available, reserved, sold) and the `paidUnfulfilled` count.
+- **Summarises** what passed, and for a failure the first error and the last log lines of the failing service.
+
+It never edits code or tests to make a check pass, and it never deletes your data (`down --volumes`) unless you ask.
+
+**Afterwards**, ask Claude in plain words, for example "run the proof tests again", "show the backend logs", "reseed the demo data", "stop DropVault" or "start over with fresh secrets". These map to the script subcommands `proof`, `logs backend`, `seed`, `down` and `reset --all` (see Script subcommands and exit codes); `reset --all` asks for confirmation first.
+
 ## Quick start
 
-You need Git and Docker (see Prerequisites). Nothing else: no Node, no PostgreSQL. The first start builds the images, so it needs the network and takes a few minutes; the time is not measured (see "Not verified").
+Without Claude Code, run the script yourself. You need Git and Docker (see Prerequisites). Nothing else: no Node, no PostgreSQL. The first start builds the images, so it needs the network and takes a few minutes; the time is not measured (see "Not verified").
 
 ### Windows
 
@@ -26,6 +50,8 @@ You need Git and Docker (see Prerequisites). Nothing else: no Node, no PostgreSQ
 2. `git clone <repository-url> DropVault` and `cd DropVault`.
 3. `bash scripts/dropvault.sh up`
 
+`up` checks the prerequisites first, builds the images, starts the services, waits until they are healthy and prints the URLs; run in a terminal, it also prints the demo password. Running it twice is safe. Then open http://localhost:5173 and sign in with a handle from the Test logins table.
+
 ### The plain alternative
 
 On any OS, with Git and Docker installed and running:
@@ -34,13 +60,7 @@ On any OS, with Git and Docker installed and running:
 docker compose up -d --wait
 ```
 
-This builds and starts everything; the secrets are generated on the way. It does not print the URLs or the password; use `urls` (below).
-
-When the command returns, open http://localhost:5173 and sign in with a handle from the Test logins table. `up` checks the prerequisites first, builds the images, starts the services, waits until they are healthy and prints the URLs. Running it twice is safe.
-
-## Let Claude do it
-
-In Claude Code, run `/verify-dropvault`. The skill (`.claude/skills/verify-dropvault/SKILL.md`) detects your OS, runs `doctor`, shows the install command for each missing prerequisite and runs it only after you confirm, starts the stack, prints the URLs and handles, and runs the four proof tests with a pass/fail report. It never edits code to make a check pass. For dev mode it shows the command and asks you to run it in your own terminal.
+This builds and starts everything; the secrets are generated on the way. It skips the prerequisite checks and prints neither the URLs nor the password: run `urls` (see URLs and test logins) or open `.secrets/demo_password`.
 
 ## Prerequisites
 
