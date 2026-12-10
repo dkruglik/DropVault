@@ -36,7 +36,7 @@ describe('webhook racing the sweeper and cancel on one reservation (D44)', () =>
       expect(stock.sold).toBe(order.status === 'confirmed' ? 2 : 0);
       expect(stock.reserved).toBe(0);
     }
-  });
+  }, 30_000); // 50 database races: about 5.5 s on a loaded Windows host, over the 5 s default.
 
   it('a failed webhook racing the sweeper never double-releases', async () => {
     env.clock.set(T_OPEN);

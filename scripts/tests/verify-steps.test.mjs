@@ -144,6 +144,9 @@ describe('integration globalSetup', () => {
       expect([cmd, ...args].join(' ')).toContain('prisma migrate deploy');
       expect(options.cwd).toBe(dir);
       expect(options.env).toMatchObject(env);
+      // A shell finds npx on every OS (Windows: EINVAL without one) and takes one string, not an array (DEP0190).
+      expect(options.shell).toBe(true);
+      expect(args).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -14,11 +14,13 @@ export interface MigrateOptions {
 export function migrateDeploy(options: MigrateOptions): 'skipped' | 'migrated' {
   if (!existsSync(path.join(options.backendDir, 'prisma', 'migrations'))) return 'skipped';
   const run: Runner = options.run ?? ((cmd, args, opts) => execFileSync(cmd, args, opts));
-  const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-  run(npx, ['prisma', 'migrate', 'deploy'], {
+  // Through a shell, which finds npx on every OS (Windows refuses to spawn npx.cmd without one, EINVAL); one constant
+  // command string, since a shell with an argument array is deprecated (DEP0190).
+  run('npx prisma migrate deploy', [], {
     cwd: options.backendDir,
     env: { ...process.env, ...options.env },
     stdio: 'inherit',
+    shell: true,
   });
   return 'migrated';
 }
